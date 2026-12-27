@@ -1,6 +1,6 @@
 import { readBuild } from './installer-core.js';
 
-const filenames = ['nfsps.nro', 'nfsps_shaders.nfsp', 'nfsps.toml'];
+const filenames = ['nfsps.nro', 'nfsps.toml'];
 
 export async function loadRelease() {
   let response;

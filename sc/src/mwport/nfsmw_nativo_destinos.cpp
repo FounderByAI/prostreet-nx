@@ -4,6 +4,7 @@
 #include "nfsmw_reflejo_demanda.h"
 
 #include "nfsmw_ajustes_graficos.h"
+#include "../nfsps_fps_counter.h"
 
 #include <rex/cvar.h>
 #include <rex/graphics/xenos.h>
@@ -4932,6 +4933,20 @@ class DestinosVulkan final : public DestinosNativos, public ContextoDestinos {
     lectura = Lectura{};
   }
 
+  void PintarContador(VkCommandBuffer comandos, const nfsps::FpsCounterImage& contador) {
+    for (const auto& capa : contador.layers) {
+      rectangulos_contador_.clear();
+      for (const auto& r : capa.rects) {
+        rectangulos_contador_.push_back({{{r.x, r.y}, {r.width, r.height}}, 0, 1});
+      }
+      VkClearAttachment borrado{};
+      borrado.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+      std::copy(capa.color.begin(), capa.color.end(), borrado.clearValue.color.float32);
+      dfn_.vkCmdClearAttachments(comandos, 1, &borrado, uint32_t(rectangulos_contador_.size()),
+                                 rectangulos_contador_.data());
+    }
+  }
+
   bool PintarSalida(VulkanPresenter::VulkanGuestOutputRefreshContext& contexto, Imagen& origen,
                     uint32_t ancho, uint32_t alto, bool desde_destino = false) {
 
@@ -5094,6 +5109,9 @@ class DestinosVulkan final : public DestinosNativos, public ContextoDestinos {
     dfn_.vkCmdPushConstants(comandos_salida_[s], layout_pipeline_, VK_SHADER_STAGE_FRAGMENT_BIT, 16,
                             sizeof(bilineal), &bilineal);
     dfn_.vkCmdDraw(comandos_salida_[s], 4, 1, 0, 0);
+    if (const auto* contador = nfsps::NextFpsCounterFrame(ancho, alto)) {
+      PintarContador(comandos_salida_[s], *contador);
+    }
     dfn_.vkCmdEndRenderPass(comandos_salida_[s]);
     if (desde_destino) {
 
@@ -5131,6 +5149,8 @@ class DestinosVulkan final : public DestinosNativos, public ContextoDestinos {
     contexto.SetIs8bpc(true);
     return true;
   }
+
+  std::vector<VkClearRect> rectangulos_contador_;
 
   struct Framebuffer {
     uint64_t version = UINT64_MAX;

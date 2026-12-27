@@ -103,6 +103,7 @@
           <div class="transfer" id="transfer" hidden>
             <ul class="tasks">
               <li id="task-download"><span class="state" aria-hidden="true"></span><span>Downloading the Switch build</span><span class="note"></span></li>
+              <li id="task-shaders"><span class="state" aria-hidden="true"></span><span>Building the game shaders</span><span class="note"></span></li>
               <li id="task-write"><span class="state" aria-hidden="true"></span><span>Writing the files</span><span class="note"></span></li>
             </ul>
             <label for="progress" class="visually-hidden">Transfer progress</label>
@@ -152,12 +153,16 @@
         <p>From you: drop any square image in step 1, for example one from <a href="https://www.steamgriddb.com/search/icons?term=need%20for%20speed%20prostreet" target="_blank" rel="noopener noreferrer">SteamGridDB</a>. The installer resizes it to 256×256 and puts it into <code>nfsps.nro</code>; 512×512 gives the sharpest result. Without one, it uses the 64×64 icon stored in your game’s executable, which looks blurry. The released NRO contains no game files or artwork.</p>
       </details>
       <details>
+        <summary>What are the shaders?</summary>
+        <p>Small programs the game uses to draw. The Xbox 360 ones do not run on a Switch, so your browser translates every shader the game uses, before you play, and saves them to <code>switch/prostreet-nx/shaders/nfsps_shaders.nfsp</code>. Nothing leaves your computer.</p>
+      </details>
+      <details>
         <summary>Where do I put DLC?</summary>
         <p>Add them in step 1 and the installer copies them for you, or copy your original DLC packages to <code>switch/prostreet-nx/DLC</code> yourself, without extracting them.</p>
       </details>
       <details>
         <summary>What does Update replace?</summary>
-        <p>Update replaces the NRO, shader pack, and <code>nfsps.toml</code> with the files from the same release. It keeps your disc files, title update and saves. The new <code>nfsps.toml</code> replaces your custom settings. Installs from before the title update moved to <code>tu</code> need the Title Update 2 package once.</p>
+        <p>Update replaces the NRO and <code>nfsps.toml</code> with the files from the same release, and builds the shaders again from the game files on your SD card. It keeps your disc files, title update and saves. The new <code>nfsps.toml</code> replaces your custom settings. Installs from before the title update moved to <code>tu</code> need the Title Update 2 package once.</p>
       </details>
       <details>
         <summary>Why isn’t direct SD writing available?</summary>

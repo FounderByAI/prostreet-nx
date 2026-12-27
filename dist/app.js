@@ -1,5 +1,6 @@
 import {
-  addIcon, checkExecutable, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate, writeDirectory, writeZip,
+  addIcon, checkExecutable, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate, shaderEntry, writeDirectory,
+  writeZip,
 } from './installer-core.js';
 import { loadRelease, downloadBuild } from './release.js';
 
@@ -94,8 +95,8 @@ function refreshSteps(update) {
   byId('update-note').hidden = !update;
   byId('build-title').textContent = update ? 'Get the update' : 'Build your install';
   byId('build-text').textContent = update
-    ? 'Your browser downloads the latest Switch build. It replaces the NRO, shader pack, and nfsps.toml, so your custom settings are reset.'
-    : 'Your browser downloads the finished Switch build and puts it together with the files from your disc image.';
+    ? 'Your browser downloads the latest Switch build. It replaces the NRO and nfsps.toml, so your custom settings are reset, and builds the shaders again from your game files.'
+    : 'Your browser downloads the finished Switch build, builds the game shaders from your disc image and puts it all together.';
   byId('play-wait').hidden = Boolean(finished);
   byId('play-steps').hidden = !finished;
   if (!finished) return;
@@ -126,7 +127,7 @@ function refresh() {
   sd.disabled = Boolean(job) || !ready || !directoryPicker;
   zip.disabled = Boolean(job) || !zipReady || (!filePicker && !workerDownload);
   const installHelp = update
-    ? 'Select the SD card root. A ZIP update also needs your ISO or default.xex and Title Update 2 above.'
+    ? 'Select the SD card root. A ZIP update also needs your ISO or default.xex and Title Update 2 above. Use the ISO to build the shaders too.'
     : 'Select the SD card root, or save a ZIP to extract there.';
   const browserHelp = 'Direct SD access needs desktop Chrome or Edge. Save as ZIP in this browser.';
   const unavailableHelp = 'Use desktop Chrome or Edge to write this installation.';
@@ -334,6 +335,8 @@ async function existing(folder, ...path) {
 }
 
 async function updateSources(folder) {
+  const gameData = await existing(folder, 'game_root', 'NFS', '00GLOBAL.BIN') ?? executable?.gameData;
+  if (!gameData) throw new Error('game_root/NFS/00GLOBAL.BIN is missing on the SD card. Pick your ISO above.');
   let gameExecutable = executable;
   if (!gameExecutable && !pickedIcon) {
     const file = await existing(folder, 'game_root', 'default.xex');
@@ -344,7 +347,7 @@ async function updateSources(folder) {
     throw new Error('This install has no title update yet. Attach your Title Update 2 package' +
       (gameExecutable ? ' for media ID ' + gameExecutable.mediaId : '') + ' above.');
   }
-  return gameExecutable;
+  return { gameExecutable, gameData };
 }
 
 async function saveFile(name) {
@@ -464,6 +467,7 @@ async function run(target) {
   let sink;
   let root;
   let gameExecutable = executable;
+  let gameData = executable?.gameData;
   const filename = update ? 'prostreet-nx-update.zip' : 'prostreet-nx-install.zip';
   let bytes = 0;
   let lastPaint = 0;
@@ -474,24 +478,36 @@ async function run(target) {
     if (target === 'sd') {
       root = await window.showDirectoryPicker({ mode: 'readwrite' });
       const folder = await checkInstallFolder(root, update);
-      if (update) gameExecutable = await updateSources(folder);
+      if (update) ({ gameExecutable, gameData } = await updateSources(folder));
     } else if (filePicker) {
       sink = await saveFile(filename);
     }
     progress.removeAttribute('value');
     setTask('task-download', 'now', release.version);
+    setTask('task-shaders', 'waiting');
     setTask('task-write', 'waiting');
     show(currentFile);
     cancellation.disabled = false;
     transfer.hidden = false;
     const build = await addIcon(await downloadBuild(release, signal), gameExecutable, pickedIcon);
+    setTask('task-download', 'done', 'done');
+    if (gameData) {
+      setTask('task-shaders', 'now', 'reading your game files');
+      build.push(await shaderEntry(gameData, signal, (count, total) => {
+        progress.max = total;
+        progress.value = count;
+        setTask('task-shaders', 'now', count + ' of ' + total);
+      }));
+      setTask('task-shaders', 'done', 'done');
+    } else {
+      setTask('task-shaders', 'done', 'keeping the ones on your SD card');
+    }
     const entries = installEntries(build, discEntries, update, titleUpdate, dlcEntries);
     if (!root && !sink) sink = await downloadFile(filename, controller);
     const total = entries.reduce((sum, item) => sum + item.size, 0);
     progress.max = total;
     progress.value = 0;
     setLights(3);
-    setTask('task-download', 'done', 'done');
     setTask('task-write', 'now', gigabytes(0) + ' of ' + gigabytes(total));
     const onFile = (path) => show(currentFile, path);
     const onBytes = (count) => {

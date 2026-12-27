@@ -12,12 +12,10 @@ from zipfile import ZipFile
 
 FILES = {
     "nfsps.nro": "nfsps.nro",
-    "nfsps_shaders.nfsp": "shaders/nfsps_shaders.nfsp",
     "nfsps.toml": "nfsps.toml",
 }
 HEADERS = {
     "nfsps.nro": (16, b"NRO0"),
-    "nfsps_shaders.nfsp": (0, b"NFSSPV\0\0"),
 }
 
 def directory_files(source):

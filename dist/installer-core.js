@@ -3,6 +3,7 @@ import { ZipWriter } from './zip64.js';
 import { extractTitleIcon, readXexHeader } from './xex.js';
 import { CONTENT_MARKETPLACE, CONTENT_TITLE_UPDATE, readStfsFiles, readStfsHeader } from './stfs.js';
 import { customIcon, iconJpeg, withIcon } from './nro.js';
+import { buildShaders } from './shaders.js';
 
 export { customIcon };
 
@@ -64,6 +65,10 @@ export async function checkExecutable(bytes) {
   return { edition, mediaId: header.mediaId, bytes };
 }
 
+export async function shaderEntry(file, signal, onProgress) {
+  return bytesEntry('shaders/' + shader, await buildShaders(file, signal, onProgress));
+}
+
 export async function addIcon(build, executable, picked) {
   const jpeg = picked ?? await iconJpeg(await extractTitleIcon(executable.bytes));
   const index = build.findIndex((item) => item.path === base + nro);
@@ -119,7 +124,10 @@ export async function readExecutable(file) {
   const files = await listFiles(file);
   const xex = files?.find((item) => item.path.toLowerCase() === '/default.xex');
   if (!xex) throw new Error('Pick your ProStreet ISO or the default.xex from your SD card.');
-  return checkExecutable(await readFile(file, xex));
+  const result = await checkExecutable(await readFile(file, xex));
+  const data = files.find((item) => item.path.toLowerCase() === '/nfs/00global.bin');
+  if (data) result.gameData = file.slice(data.offset, data.offset + data.size);
+  return result;
 }
 
 export async function readDisc(file) {
@@ -132,7 +140,7 @@ export async function readDisc(file) {
   const entries = [entry('game_root/default.xex', file, xex.offset, xex.size)];
   const paths = new Set();
   let movies = 0;
-  let globalData = false;
+  let gameData;
   for (const item of files) {
     const [, top, ...parts] = item.path.split('/');
     const folder = { movies: 'Movies', nfs: 'NFS' }[top.toLowerCase()];
@@ -142,10 +150,11 @@ export async function readDisc(file) {
     if (paths.has(key)) throw new Error('The ISO contains conflicting filenames under ' + folder + '.');
     paths.add(key);
     if (folder === 'Movies' && item.size) movies++;
-    if (key === 'nfs/00global.bin' && item.size) globalData = true;
+    if (key === 'nfs/00global.bin' && item.size) gameData = file.slice(item.offset, item.offset + item.size);
     entries.push(entry('game_root/' + path, file, item.offset, item.size));
   }
-  if (!movies || !globalData) throw new Error('The ISO is missing ProStreet movie or NFS data.');
+  if (!movies || !gameData) throw new Error('The ISO is missing ProStreet movie or NFS data.');
+  executable.gameData = gameData;
   return { entries, executable };
 }
 
@@ -160,20 +169,16 @@ export async function readBuild(files) {
   const selected = new Map();
   for (const file of files) {
     const name = file.name.toLowerCase();
-    if (!file.size || ![nro, config, shader].includes(name) || selected.has(name)) {
+    if (!file.size || ![nro, config].includes(name) || selected.has(name)) {
       throw new Error('Unexpected, empty, or duplicate file: ' + file.name);
     }
     selected.set(name, file);
   }
-  for (const name of [nro, shader, config]) {
+  for (const name of [nro, config]) {
     if (!selected.has(name)) throw new Error('The release is missing ' + name + '.');
   }
-  await Promise.all([
-    verifyMagic(selected.get(nro), 16, 'NRO0'),
-    verifyMagic(selected.get(shader), 0, 'NFSSPV\0\0'),
-  ]);
+  await verifyMagic(selected.get(nro), 16, 'NRO0');
   return [
-    entry('shaders/' + shader, selected.get(shader)),
     { ...entry(nro, selected.get(nro)), file: selected.get(nro) },
     entry(config, selected.get(config)),
   ];

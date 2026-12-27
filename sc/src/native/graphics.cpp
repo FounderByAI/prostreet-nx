@@ -10,9 +10,9 @@
 #include <rex/ui/vulkan/provider.h>
 #include <fstream>
 
-REXCVAR_DEFINE_STRING(nfsps_renderer, "xenos", "GPU",
-    "ProStreet backend: xenos (reference), native (first-frame prototype), "
-    "mw (NFSMW-NX ring renderer port, src/mwport)")
+REXCVAR_DEFINE_STRING(nfsps_renderer, "mw", "GPU",
+    "ProStreet backend: mw (default; NFSMW-NX ring renderer port, src/mwport), "
+    "xenos (reference), native (first-frame prototype)")
     .allowed({"xenos", "native", "mw"})
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 

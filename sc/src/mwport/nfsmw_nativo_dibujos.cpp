@@ -4612,18 +4612,36 @@ class DibujosVulkanImpl final : public DibujosVulkan {
 
   static constexpr uint32_t kSoltarPorFotograma = 4;
 
+  uint32_t RanurasEnUso() const {
+    return montones_[0].siguiente - 1 - uint32_t(montones_[0].libres.size());
+  }
+
+  uint32_t RanurasDeImagen(VkImage imagen) const {
+    const auto indice = vistas_por_imagen_.find(imagen);
+    if (indice == vistas_por_imagen_.end()) {
+      return 0;
+    }
+    uint32_t cuantas = 0;
+    for (uint64_t clave : indice->second) {
+      const auto it = vistas_.find(clave);
+      cuantas += it != vistas_.end() && it->second.imagen == imagen && it->second.monton == 0;
+    }
+    return cuantas;
+  }
+
+  static constexpr uint32_t kRanurasGoteo = kCapacidadMonton[0] / 4 * 3;
+  static constexpr uint32_t kRanurasLote = kCapacidadMonton[0] / 16 * 15;
+
   void ExpulsarTexturasSiHaceFalta() {
     const uint64_t limite = uint64_t(std::max(texturas_mb_max_, 0)) << 20;
-    if (!limite) {
-      return;
-    }
-    if (bytes_texturas_ > limite / 4 * 3) {
+    if ((limite && bytes_texturas_ > limite / 4 * 3) || RanurasEnUso() > kRanurasGoteo) {
       SoltarUnasPocasFrias();
     }
-
-    if (bytes_texturas_ > limite && fotograma_ >= intento_expulsion_ + 60) {
+    const bool sin_ranuras = RanurasEnUso() > kRanurasLote;
+    if (((limite && bytes_texturas_ > limite) || sin_ranuras) && fotograma_ >= intento_expulsion_ + 60) {
       intento_expulsion_ = fotograma_;
-      SoltarTexturas(limite / 4 * 3, kFotogramasSinUsoParaSoltar, "por encima del limite");
+      SoltarTexturas(limite ? limite / 4 * 3 : UINT64_MAX, kFotogramasSinUsoParaSoltar,
+                     sin_ranuras ? "casi sin ranuras" : "por encima del limite", kRanurasGoteo);
     }
   }
 
@@ -4668,8 +4686,9 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     if (fotograma_ >= aviso_goteo_ + 600) {
       aviso_goteo_ = fotograma_;
       REXLOG_INFO("[nativo] C3: cache de texturas cerca del limite: se sueltan frias a goteo ({} en total); "
-                  "quedan {} texturas y {} MB de {} MB",
-                  soltadas_poco_a_poco_, texturas_.size(), bytes_texturas_ >> 20, texturas_mb_max_);
+                  "quedan {} texturas, {} MB de {} MB y {} ranuras de {}",
+                  soltadas_poco_a_poco_, texturas_.size(), bytes_texturas_ >> 20, texturas_mb_max_, RanurasEnUso(),
+                  kCapacidadMonton[0]);
     }
   }
 
@@ -4710,7 +4729,8 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     }
   }
 
-  uint64_t SoltarTexturas(uint64_t objetivo, uint64_t edad_minima, const char* motivo) {
+  uint64_t SoltarTexturas(uint64_t objetivo, uint64_t edad_minima, const char* motivo,
+                          uint32_t objetivo_ranuras = UINT32_MAX) {
     std::vector<std::pair<uint64_t, uint64_t>> candidatas;
     for (const auto& [clave, textura] : texturas_) {
       if (textura.imagen.imagen != VK_NULL_HANDLE && !textura.subir && !textura.en_vuelo && !textura.huella_trabajo &&
@@ -4721,12 +4741,14 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     }
     std::sort(candidatas.begin(), candidatas.end());
     const uint64_t antes = bytes_texturas_;
+    uint32_t ranuras = RanurasEnUso();
     std::unordered_set<VkImage> imagenes;
     for (const auto& [ultimo, clave] : candidatas) {
-      if (bytes_texturas_ <= objetivo) {
+      if (bytes_texturas_ <= objetivo && ranuras <= objetivo_ranuras) {
         break;
       }
       auto it = texturas_.find(clave);
+      ranuras -= std::min(ranuras, RanurasDeImagen(it->second.imagen.imagen));
       imagenes.insert(it->second.imagen.imagen);
       bytes_texturas_ -= std::min(bytes_texturas_, it->second.bytes);
     }
@@ -4951,7 +4973,11 @@ class DibujosVulkanImpl final : public DibujosVulkan {
 
   void Avisar(uint32_t causa, const char* texto) {
     if (avisados_.insert(causa).second) {
-      REXLOG_WARN("[nativo] C6: {} (causa {})", texto, causa);
+      if (causa == 32 || causa == 35) {
+        REXLOG_ERROR("[nativo] C6: {} (causa {})", texto, causa);
+      } else {
+        REXLOG_WARN("[nativo] C6: {} (causa {})", texto, causa);
+      }
     }
   }
 

@@ -81,6 +81,38 @@ const rex::cvar::FlagRegistrar g_rumble_intensity_flag({
     .default_value = "25",
 });
 
+struct QuickSettingsButtons {
+  const char* name;
+  uint64_t mask;
+};
+constexpr QuickSettingsButtons kQuickSettingsShortcuts[] = {
+    {"L+Plus", HidNpadButton_L | HidNpadButton_Plus},
+    {"R+Plus", HidNpadButton_R | HidNpadButton_Plus},
+    {"L+R+Plus", HidNpadButton_L | HidNpadButton_R | HidNpadButton_Plus},
+};
+std::atomic<uint32_t> g_quick_settings_shortcut{0};
+const rex::cvar::FlagRegistrar g_quick_settings_shortcut_flag({
+    .name = "input_quick_settings_buttons",
+    .type = rex::cvar::FlagType::String,
+    .category = "Input",
+    .description = "Buttons that open the quick settings: L+Plus, R+Plus or L+R+Plus.",
+    .setter = [](std::string_view value) {
+      for (uint32_t i = 0; i < std::size(kQuickSettingsShortcuts); ++i) {
+        if (value == kQuickSettingsShortcuts[i].name) {
+          g_quick_settings_shortcut.store(i, std::memory_order_relaxed);
+          return true;
+        }
+      }
+      return false;
+    },
+    .getter = [] {
+      return std::string(kQuickSettingsShortcuts[g_quick_settings_shortcut.load(std::memory_order_relaxed)].name);
+    },
+    .command_callback = {},
+    .constraints = {},
+    .default_value = "L+Plus",
+});
+
 std::atomic<double> g_stick_deadzone{0.0};
 std::atomic<double> g_stick_anti_deadzone{0.0};
 std::atomic<double> g_stick_outer_deadzone{0.0};
@@ -497,12 +529,13 @@ void SwitchInputDriver::Poll(size_t index, PollMode mode) {
     return;
   }
 
-  constexpr uint64_t kQuickSettingsButtons = HidNpadButton_L | HidNpadButton_Plus;
+  const uint64_t quick_settings_buttons =
+      kQuickSettingsShortcuts[g_quick_settings_shortcut.load(std::memory_order_relaxed)].mask;
   const uint64_t physical_buttons = padGetButtons(&slot.pad);
   DispatchMenuShortcuts(slot, physical_buttons);
-  if ((physical_buttons & kQuickSettingsButtons) == kQuickSettingsButtons &&
-      slot.suppressed_quick_settings_buttons != kQuickSettingsButtons) {
-    slot.suppressed_quick_settings_buttons = kQuickSettingsButtons;
+  if ((physical_buttons & quick_settings_buttons) == quick_settings_buttons &&
+      slot.suppressed_quick_settings_buttons != quick_settings_buttons) {
+    slot.suppressed_quick_settings_buttons = quick_settings_buttons;
     if (auto* window = ventana_ui_.load(std::memory_order_acquire)) {
       window->app_context().CallInUIThreadDeferred([] { rex::ui::InvokeBind("bind_quick_settings"); });
     }

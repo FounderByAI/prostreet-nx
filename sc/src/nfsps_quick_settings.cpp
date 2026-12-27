@@ -1,5 +1,8 @@
 #include "nfsps_quick_settings.h"
 
+#include "nfsps_fps_counter.h"
+#include "nfsps_menu_styles.h"
+
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -16,6 +19,11 @@
 #include <rex/cvar.h>
 #include <rex/input/input_system.h>
 #include <rex/logging.h>
+#include <rex/runtime.h>
+#include <rex/system/achievement_manager.h>
+#include <rex/system/kernel_state.h>
+#include <rex/ui/immediate_drawer.h>
+#include <rex/ui/overlay/achievement_icon_cache.h>
 #include <switch.h>
 
 namespace nfsps {
@@ -49,6 +57,11 @@ constexpr Choice kPostProcessing[] = {
     {"frio", "Cool"}, {"calido", "Warm"}, {"vivo", "Vivid"}, {"matrix", "Matrix"},
     {"crt", "CRT"}, {"personalizado", "Custom"},
 };
+
+constexpr Choice kMenuStyles[] = {{"raceday", "Race Day"}, {"dragstrip", "Drag Strip"}, {"pitgarage", "Pit Garage"},
+                                  {"dyno", "Dyno"}, {"timingtower", "Timing Tower"}};
+constexpr Choice kShortcuts[] = {{"L+Plus", "L + Plus"}, {"R+Plus", "R + Plus"}, {"L+R+Plus", "L + R + Plus"}};
+constexpr Choice kOffOn[] = {{"false", "Off"}, {"true", "On"}};
 
 constexpr Setting kGeneral[] = {
     {"video_fps_cap", "Gameplay frame cap",
@@ -108,12 +121,24 @@ constexpr Setting kGraphics[] = {
 };
 constexpr std::size_t kGraphicsPresetRows = 4;
 
+constexpr Setting kMenu[] = {
+    {"nfsps_menu_style", "Menu style", "The look of this menu and of the FPS counter. Changes at once.",
+     kMenuStyles},
+    {"nfsps_menu_opacity", "Background opacity", "How much of the game the menu covers, 60 to 100 %.", {},
+     Unit::WholePercent, 5},
+    {"input_quick_settings_buttons", "Open with", "The buttons that open and close this menu.", kShortcuts},
+    {"nfsps_show_fps", "FPS counter", "Shows the frame rate in the top left corner while you play.", kOffOn},
+};
+constexpr std::size_t kMenuRowsWithoutCounter = 3;
+
 struct Tab {
   const char* name;
   std::span<const Setting> rows;
+  bool achievements = false;
 };
+constexpr std::size_t kMaxTabs = 5;
 
-std::size_t BuildTabs(bool native_graphics, std::array<Tab, 3>& tabs) {
+std::size_t BuildTabs(bool native_graphics, std::array<Tab, kMaxTabs>& tabs) {
   std::size_t count = 0;
   tabs[count++] = {"General", kGeneral};
   if (native_graphics) {
@@ -124,6 +149,9 @@ std::size_t BuildTabs(bool native_graphics, std::array<Tab, 3>& tabs) {
     tabs[count++] = {"Graphics", graphics};
   }
   tabs[count++] = {"Steering", kSteering};
+  const std::span<const Setting> menu = kMenu;
+  tabs[count++] = {"Menu", native_graphics ? menu : menu.first(kMenuRowsWithoutCounter)};
+  tabs[count++] = {"Achievements", {}, true};
   return count;
 }
 
@@ -194,50 +222,85 @@ bool CycleValue(const Setting& setting, int direction) {
   return rex::cvar::SetFlagByName(setting.key, next);
 }
 
-constexpr ImVec4 kAccent{184.0f / 255.0f, 210.0f / 255.0f, 52.0f / 255.0f, 1.0f};
-constexpr ImVec4 kPanel{0.035f, 0.04f, 0.05f, 0.95f};
-constexpr ImU32 kAccentU32 = IM_COL32(184, 210, 52, 255);
-constexpr ImU32 kSelectedFill = IM_COL32(184, 210, 52, 46);
-constexpr ImU32 kOnAccent = IM_COL32(16, 20, 4, 255);
-constexpr ImU32 kText = IM_COL32(238, 238, 238, 255);
-constexpr ImU32 kLabel = IM_COL32(160, 166, 172, 255);
-constexpr ImU32 kMuted = IM_COL32(140, 146, 152, 255);
-constexpr ImU32 kLine = IM_COL32(255, 255, 255, 18);
-constexpr ImU32 kDivider = IM_COL32(184, 210, 52, 110);
 constexpr ImU32 kBackdrop = IM_COL32(0, 0, 0, 120);
+constexpr ImU32 kSeparator = IM_COL32(255, 255, 255, 33);
 
-constexpr float kRowFont = 20.0f;
-constexpr float kHelpFont = 16.0f;
-constexpr float kHintFont = 15.0f;
-constexpr float kRowHeight = 38.0f;
-constexpr float kTabHeight = 34.0f;
+constexpr float kRowText = 22.0f;
+constexpr float kHelpText = 17.0f;
+constexpr float kButtonText = 18.0f;
+constexpr float kHintText = 15.0f;
+constexpr float kChipText = 19.0f;
+constexpr float kRowPitch = 48.0f;
+constexpr std::size_t kVisibleRows = 8;
+constexpr const char* kSavedMessage = "Saved to nfsps.toml";
 
-ImFont* g_font_handheld = nullptr;
-ImFont* g_font_docked = nullptr;
+struct FontPair {
+  ImFont* handheld = nullptr;
+  ImFont* docked = nullptr;
+};
+std::array<FontPair, kMenuStyleCount> g_style_fonts;
+FontPair g_system_font;
 
-ImVec2 TextSize(float size, const char* text) {
-  return ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+constexpr MenuStyle kSystemText{.scale = 0.95f, .line = 1.2f, .baseline = 0.8f};
+
+enum class Align { Left, Center, Right };
+
+struct Pen {
+  ImDrawList* draw;
+  const MenuStyle* metrics;
+  ImFont* font;
+
+  float Size(float em) const { return em * metrics->scale * metrics->line; }
+  float Width(float em, const char* text) const {
+    return font->CalcTextSizeA(Size(em), FLT_MAX, 0.0f, text).x;
+  }
+  void Text(float x, float baseline, float em, ImU32 color, const char* text, Align align = Align::Left,
+            const char* end = nullptr) const {
+    const float size = Size(em);
+    if (align != Align::Left) {
+      const float width = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text, end).x;
+      x -= align == Align::Center ? width * 0.5f : width;
+    }
+    draw->AddText(font, size, ImVec2(std::round(x), std::round(baseline - size * metrics->baseline)), color, text,
+                  end);
+  }
+};
+
+ImU32 Faded(ImU32 color, float alpha) {
+  const auto a = uint32_t(float((color >> IM_COL32_A_SHIFT) & 255) * alpha);
+  return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
 }
 
-void DrawText(ImDrawList* draw, float size, ImVec2 pos, ImU32 color, const char* text) {
-  draw->AddText(ImGui::GetFont(), size, pos, color, text);
+std::string UpperCase(std::string_view text) {
+  std::string upper(text);
+  std::ranges::transform(upper, upper.begin(), [](char c) { return c >= 'a' && c <= 'z' ? char(c - 32) : c; });
+  return upper;
 }
 
-void DrawButtonChip(ImDrawList* draw, ImVec2 min, float height, const char* letter, ImU32 color) {
-  const ImVec2 text = TextSize(kRowFont, letter);
-  const float width = std::max(height, text.x + 14.0f);
-  draw->AddRect(min, ImVec2(min.x + width, min.y + height), color, 6.0f, 0, 1.5f);
-  DrawText(draw, kRowFont, ImVec2(min.x + (width - text.x) * 0.5f, min.y + (height - text.y) * 0.5f),
-           color, letter);
-}
-
-float ChipWidth(float height, const char* letter) {
-  return std::max(height, TextSize(kRowFont, letter).x + 14.0f);
+bool IsAscii(std::string_view text) {
+  return std::ranges::all_of(text, [](char c) { return static_cast<unsigned char>(c) < 0x80; });
 }
 
 }
 
 void AddQuickSettingsFonts(ImFontAtlas* atlas) {
+  const auto add = [&](const void* data, int bytes, float size, const ImWchar* ranges, const char* name) {
+    ImFontConfig config;
+    config.FontDataOwnedByAtlas = false;
+    config.OversampleH = config.OversampleV = 1;
+    config.PixelSnapH = true;
+    std::snprintf(config.Name, sizeof(config.Name), "%s", name);
+    return atlas->AddFontFromMemoryTTF(const_cast<void*>(data), bytes, size, &config, ranges);
+  };
+  static const ImWchar kAscii[] = {0x0020, 0x007E, 0};
+  for (int i = 0; i < kMenuStyleCount; ++i) {
+    const MenuStyle& style = GetMenuStyle(i);
+    const auto data = MenuStyleFont(i);
+    const float size = kRowText * style.scale * style.line;
+    g_style_fonts[i].handheld = add(data.data(), int(data.size()), std::round(size), kAscii, style.label);
+    g_style_fonts[i].docked = add(data.data(), int(data.size()), std::round(size * 1.5f), kAscii, style.label);
+  }
+
   static const bool pl_ready = R_SUCCEEDED(plInitialize(PlServiceType_User));
   PlFontData font{};
   if (!pl_ready || R_FAILED(plGetSharedFontByType(&font, PlSharedFontType_Standard)) ||
@@ -245,30 +308,42 @@ void AddQuickSettingsFonts(ImFontAtlas* atlas) {
     REXLOG_WARN("Quick settings: system font unavailable, using the default font");
     return;
   }
-  static const ImWchar kRanges[] = {0x0020, 0x00FF, 0x2013, 0x2014, 0x2022, 0x2022, 0x2026, 0x2026, 0};
-  const auto add = [&](float size, const char* name) {
-    ImFontConfig config;
-    config.FontDataOwnedByAtlas = false;
-    config.OversampleH = config.OversampleV = 1;
-    config.PixelSnapH = true;
-    std::snprintf(config.Name, sizeof(config.Name), "%s", name);
-    return atlas->AddFontFromMemoryTTF(font.address, int(font.size), size, &config, kRanges);
-  };
-  g_font_handheld = add(kRowFont, "Switch system font 20");
-  g_font_docked = add(kRowFont * 1.5f, "Switch system font 30");
-  REXLOG_INFO("Quick settings: system font loaded ({} bytes)", font.size);
+  static const ImWchar kRanges[] = {0x0020, 0x00FF, 0x2013, 0x2014, 0x2018, 0x201D,
+                                    0x2022, 0x2022, 0x2026, 0x2026, 0x2122, 0x2122, 0};
+  g_system_font.handheld = add(font.address, int(font.size), 24.0f, kRanges, "Switch system font 24");
+  g_system_font.docked = add(font.address, int(font.size), 36.0f, kRanges, "Switch system font 36");
+  REXLOG_INFO("Quick settings: {} style fonts and the system font loaded ({} bytes)", kMenuStyleCount, font.size);
 }
 
 QuickSettingsDialog::QuickSettingsDialog(rex::ui::ImGuiDrawer* drawer,
                                          std::filesystem::path config_path, bool native_graphics,
                                          std::function<void()> on_close, rex::input::InputSystem* input,
-                                         std::function<uint32_t()> physical_height)
+                                         std::function<uint32_t()> physical_height, rex::Runtime* runtime,
+                                         rex::ui::ImmediateDrawer* immediate_drawer)
     : ImGuiDialog(drawer),
       config_path_(std::move(config_path)),
       native_graphics_(native_graphics),
       on_close_(std::move(on_close)),
       input_(input),
-      physical_height_(std::move(physical_height)) {}
+      physical_height_(std::move(physical_height)) {
+  if (!runtime || !runtime->kernel_state()) {
+    return;
+  }
+  const auto& manager = runtime->kernel_state()->achievements();
+  uint32_t unlocked = 0, score = 0, total = 0;
+  for (auto& info : manager.ListAchievements()) {
+    const bool is_unlocked = manager.IsUnlocked(info.id);
+    unlocked += is_unlocked;
+    score += is_unlocked ? info.gamerscore : 0;
+    total += info.gamerscore;
+    achievements_.push_back({std::move(info), is_unlocked});
+  }
+  std::ranges::stable_partition(achievements_, &Achievement::unlocked);
+  achievements_summary_ = std::format("{} / {} unlocked   {} / {} G", unlocked, achievements_.size(), score, total);
+  if (immediate_drawer) {
+    icons_ = std::make_unique<rex::ui::AchievementIconCache>(immediate_drawer, runtime);
+  }
+}
 
 QuickSettingsDialog::~QuickSettingsDialog() {
   if (input_) {
@@ -295,7 +370,8 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
   const bool plus_down = ImGui::IsKeyDown(ImGuiKey_GamepadStart);
   const bool l_down = ImGui::IsKeyDown(ImGuiKey_GamepadL1);
   const bool r_down = ImGui::IsKeyDown(ImGuiKey_GamepadR1);
-  const bool close_with_plus = plus_armed_ && ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false) && !l_down;
+  const bool close_with_plus =
+      plus_armed_ && ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false) && !l_down && !r_down;
   if (!plus_down) {
     plus_armed_ = true;
   }
@@ -304,11 +380,11 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
     return;
   }
 
-  std::array<Tab, 3> tab_storage;
-  const std::size_t tab_count = BuildTabs(native_graphics_, tab_storage);
+  std::array<Tab, kMaxTabs> tabs;
+  const std::size_t tab_count = BuildTabs(native_graphics_, tabs);
   tab_ = std::min(tab_, tab_count - 1);
+  const std::size_t previous_tab = tab_;
 
-  int tab_step = 0;
   if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false)) l_armed_ = true;
   if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false)) r_armed_ = true;
   if (plus_down || (l_down && r_down)) {
@@ -316,226 +392,279 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
   }
   if (l_armed_ && ImGui::IsKeyReleased(ImGuiKey_GamepadL1)) {
     l_armed_ = false;
-    tab_step = -1;
+    tab_ = NextChoice(tab_, tab_count, -1);
   }
   if (r_armed_ && ImGui::IsKeyReleased(ImGuiKey_GamepadR1)) {
     r_armed_ = false;
-    tab_step = 1;
-  }
-  const std::size_t previous_tab = tab_;
-  if (tab_step != 0) {
-    tab_ = NextChoice(tab_, tab_count, tab_step);
+    tab_ = NextChoice(tab_, tab_count, 1);
   }
 
-  ImFont* font = g_font_handheld;
-  if (g_font_docked && physical_height_ && physical_height_() >= 900) {
-    font = g_font_docked;
-  }
+  const int style_index = MenuStyleSetting();
+  const MenuStyle& style = GetMenuStyle(style_index);
+  const bool docked = physical_height_ && physical_height_() >= 900;
+  const auto pick = [&](const FontPair& pair) {
+    ImFont* const font = docked ? pair.docked : pair.handheld;
+    return font ? font : ImGui::GetFont();
+  };
+  Pen pen{nullptr, &style, pick(g_style_fonts[style_index])};
+  Pen system_pen{nullptr, &kSystemText, pick(g_system_font)};
 
-  ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize, kBackdrop);
+  const ImVec2 o(std::round((io.DisplaySize.x - kPanelWidth) * 0.5f),
+                 std::round((io.DisplaySize.y - kPanelHeight) * 0.5f));
+  ImGui::SetNextWindowPos(o, ImGuiCond_Always);
+  ImGui::SetNextWindowSize(ImVec2(kPanelWidth, kPanelHeight), ImGuiCond_Always);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+  constexpr ImGuiWindowFlags kWindowFlags =
+      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove |
+      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoScrollWithMouse;
+  if (ImGui::Begin("##nfsps_quick_settings", nullptr, kWindowFlags)) {
+    ImDrawList* const draw = ImGui::GetWindowDrawList();
+    pen.draw = draw;
+    const auto touched = [](const char* id, ImVec2 min, ImVec2 size) {
+      ImGui::SetCursorScreenPos(min);
+      return ImGui::InvisibleButton(id, size);
+    };
 
-  const float width = std::min(1100.0f, io.DisplaySize.x - 120.0f);
-  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always,
-                          ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f, 16.0f));
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
-  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10.0f, 0.0f));
-  ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
-  ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 6.0f);
-  ImGui::PushStyleColor(ImGuiCol_WindowBg, kPanel);
-  ImGui::PushStyleColor(ImGuiCol_Border, kAccent);
-  ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-  ImGui::PushFont(font, kRowFont);
-
-  if (ImGui::Begin("##nfsps_quick_settings", nullptr,
-                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
-                       ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
-                       ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoNav)) {
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    const float content_width = ImGui::GetContentRegionAvail().x;
-
-    {
-      const ImVec2 origin = ImGui::GetCursorScreenPos();
-      const float chip_l = ChipWidth(kTabHeight - 4.0f, "L");
-      const float chip_r = ChipWidth(kTabHeight - 4.0f, "R");
-      DrawButtonChip(draw, ImVec2(origin.x, origin.y + 2.0f), kTabHeight - 4.0f, "L", kLabel);
-      DrawButtonChip(draw, ImVec2(origin.x + content_width - chip_r, origin.y + 2.0f), kTabHeight - 4.0f,
-                     "R", kLabel);
-      float x = origin.x + chip_l + 12.0f;
-      for (std::size_t t = 0; t < tab_count; ++t) {
-        const ImVec2 text = TextSize(kRowFont, tab_storage[t].name);
-        const float tab_width = text.x + 20.0f;
-        const ImVec2 min(x, origin.y);
-        const ImVec2 max(x + tab_width, origin.y + kTabHeight);
-        ImGui::SetCursorScreenPos(min);
-        ImGui::PushID(int(t));
-        if (ImGui::InvisibleButton("##tab", ImVec2(tab_width, kTabHeight))) {
-          tab_ = t;
-        }
-        ImGui::PopID();
-        const bool active = t == tab_;
-        if (active) {
-          draw->AddRectFilled(min, max, kAccentU32, 6.0f);
-        }
-        DrawText(draw, kRowFont, ImVec2(x + 10.0f, origin.y + (kTabHeight - text.y) * 0.5f),
-                 active ? kOnAccent : kText, tab_storage[t].name);
-        x += tab_width;
-        if (t + 1 < tab_count) {
-          draw->AddLine(ImVec2(x + 10.0f, origin.y + 8.0f), ImVec2(x + 10.0f, origin.y + kTabHeight - 8.0f),
-                        kMuted, 1.5f);
-          x += 20.0f;
-        }
+    const float right = o.x + kPanelWidth;
+    std::array<std::string, kMaxTabs> names;
+    std::array<float, kMaxTabs> tab_x{}, tab_width{};
+    float x = o.x + 82.0f;
+    for (std::size_t t = 0; t < tab_count; ++t) {
+      names[t] = style.upper_case ? UpperCase(tabs[t].name) : std::string(tabs[t].name);
+      tab_x[t] = x;
+      tab_width[t] = std::round(pen.Width(kRowText, names[t].c_str())) + 30.0f;
+      ImGui::PushID(int(t));
+      if (touched("##tab", ImVec2(x, o.y + 24.0f), ImVec2(tab_width[t], kTabHeight))) {
+        tab_ = t;
       }
-      const float underline = origin.y + kTabHeight + 6.0f;
-      draw->AddLine(ImVec2(origin.x - 4.0f, underline), ImVec2(origin.x + content_width + 4.0f, underline),
-                    kAccentU32, 2.0f);
-      ImGui::SetCursorScreenPos(ImVec2(origin.x, underline + 10.0f));
+      ImGui::PopID();
+      x += tab_width[t] + 16.0f;
     }
-    if (tab_ != previous_tab) {
+    const bool page_changed = tab_ != previous_tab;
+    if (page_changed) {
       selected_ = 0;
+      status_ = nullptr;
     }
-    const std::span<const Setting> settings = tab_storage[tab_].rows;
+    const Tab& tab = tabs[tab_];
+    const std::size_t row_count = tab.achievements ? achievements_.size() : tab.rows.size();
 
     const auto adjust = [&](const Setting& setting, int step, int controller_direction) -> const char* {
-      const bool preview = input_ && setting.unit == Unit::WholePercent;
+      const std::string_view key = setting.key;
+      const bool preview = input_ && key == "input_rumble_intensity";
       const std::string before = preview ? rex::cvar::GetFlagByName(setting.key) : std::string{};
       if (!CycleValue(setting, step)) {
         return "Could not change setting";
       }
       if (preview && rex::cvar::GetFlagByName(setting.key) != before) {
         input_->PreviewRumble(controller_direction);
-      } else if (input_ && std::string_view(setting.key) == "input_vibracion" &&
-                 rex::cvar::GetFlagByName(setting.key) == "false") {
+      } else if (input_ && key == "input_vibracion" && rex::cvar::GetFlagByName(setting.key) == "false") {
         input_->CancelRumblePreview();
       }
       return nullptr;
     };
 
     const std::size_t previous_selection = selected_;
-    selected_ = std::min(selected_, settings.size() - 1);
-    if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp)) {
-      selected_ = NextChoice(selected_, settings.size(), -1);
-    } else if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown)) {
-      selected_ = NextChoice(selected_, settings.size(), 1);
+    selected_ = row_count ? std::min(selected_, row_count - 1) : 0;
+    if (row_count) {
+      if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp)) {
+        selected_ = NextChoice(selected_, row_count, -1);
+      } else if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown)) {
+        selected_ = NextChoice(selected_, row_count, 1);
+      }
     }
     const int direction = int(ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight)) -
                           int(ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft));
-    if (direction != 0) {
-      status_ = adjust(settings[selected_], direction, direction);
+    if (direction != 0 && !tab.achievements) {
+      status_ = adjust(tab.rows[selected_], direction, direction);
+    }
+    if (ImGui::IsKeyPressed(save_key, false)) {
+      status_ = rex::cvar::SaveConfig(config_path_) ? kSavedMessage : "Could not save config";
     }
 
-    const float chrome_below = 14.0f + 2.0f * TextSize(kHelpFont, "Ag").y + 20.0f + 44.0f;
-    const float list_top_screen = ImGui::GetCursorScreenPos().y;
-    const float max_list = std::max(kRowHeight, io.DisplaySize.y - 40.0f - list_top_screen - chrome_below);
-    std::size_t tallest = 0;
+    ImDrawList* const back = ImGui::GetBackgroundDrawList();
+    back->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize, kBackdrop);
+    DrawStylePanel(back, style, o,
+                   {.opacity = MenuOpacitySetting(),
+                    .selected = selected_,
+                    .rows = row_count,
+                    .saved = status_ == kSavedMessage});
+    const auto chip = [&](float left, const char* letter) {
+      const ImVec2 min(left, o.y + 27.0f);
+      draw->AddRect(min, ImVec2(min.x + 30.0f, min.y + 30.0f), style.dim, 6.0f, 0, 2.0f);
+      pen.Text(left + 15.0f, o.y + 49.0f, kChipText, style.dim, letter, Align::Center);
+    };
+    chip(o.x + 34.0f, "L");
+    chip(right - 64.0f, "R");
     for (std::size_t t = 0; t < tab_count; ++t) {
-      tallest = std::max(tallest, tab_storage[t].rows.size());
+      DrawStyleTab(draw, style, ImVec2(tab_x[t], o.y + 24.0f), tab_width[t], t == tab_);
+      pen.Text(tab_x[t] + tab_width[t] * 0.5f, o.y + 50.0f, kRowText, t == tab_ ? style.on_accent : style.text,
+               names[t].c_str(), Align::Center);
     }
-    const float list_height = std::min(kRowHeight * float(tallest), max_list);
-    if (ImGui::BeginChild("##quick_settings_rows", ImVec2(0.0f, list_height), ImGuiChildFlags_None,
-                          ImGuiWindowFlags_NoNav)) {
-      ImDrawList* rows = ImGui::GetWindowDrawList();
-      const bool follow_selection = selected_ != previous_selection || direction != 0 ||
-                                    tab_ != previous_tab || ImGui::IsWindowAppearing();
-      const float view_top = ImGui::GetWindowPos().y;
-      const float view_bottom = view_top + ImGui::GetWindowHeight();
-      const float row_width = ImGui::GetContentRegionAvail().x;
-      const float value_center = row_width * 0.72f;
-      const float value_half = row_width * 0.20f;
-      for (std::size_t i = 0; i < settings.size(); ++i) {
-        const Setting& setting = settings[i];
+    DrawStyleTabLine(draw, style, o);
+
+    const float row_width = kPanelWidth - 60.0f - style.right_reserve;
+    const float list_height = kRowPitch * float(kVisibleRows);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + 30.0f, o.y + 88.0f));
+    if (ImGui::BeginChild("##quick_settings_rows", ImVec2(row_width, list_height), ImGuiChildFlags_None,
+                          ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar |
+                              ImGuiWindowFlags_NoScrollWithMouse)) {
+      ImDrawList* const rows = ImGui::GetWindowDrawList();
+      pen.draw = system_pen.draw = rows;
+      const float max_scroll = std::max(0.0f, kRowPitch * float(row_count) - list_height);
+      float scroll = std::min(scroll_, max_scroll);
+      if (page_changed) {
+        scroll = 0.0f;
+      } else if (selected_ != previous_selection || direction != 0) {
+        const float top = kRowPitch * float(selected_);
+        scroll = std::clamp(scroll, std::max(0.0f, top + kRowPitch - list_height), top);
+      }
+      const bool dragged = io.MouseDragMaxDistanceSqr[0] > 12.0f * 12.0f;
+      if (dragged && io.MouseDown[0] && ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) {
+        scroll = std::clamp(scroll - io.MouseDelta.y, 0.0f, max_scroll);
+      }
+      scroll_ = scroll;
+      const ImVec2 view = ImGui::GetWindowPos();
+      const float value_x = view.x + row_width * 0.77f;
+
+      for (std::size_t i = 0; i < row_count; ++i) {
+        const ImVec2 min(view.x, std::round(view.y + kRowPitch * float(i) - scroll));
+        if (min.y + kRowPitch < view.y || min.y > view.y + list_height) {
+          continue;
+        }
         const bool selected = i == selected_;
-        const ImVec2 min = ImGui::GetCursorScreenPos();
-        const ImVec2 max(min.x + row_width, min.y + kRowHeight);
         ImGui::PushID(int(i));
-        if (ImGui::InvisibleButton("##row", ImVec2(row_width, kRowHeight))) {
-          if (selected) {
-            status_ = adjust(setting, io.MousePos.x < min.x + value_center ? -1 : 1, 0);
-          } else {
+        if (touched("##row", min, ImVec2(row_width, kRowHeight)) && !dragged) {
+          if (!selected) {
             selected_ = i;
+          } else if (!tab.achievements) {
+            status_ = adjust(tab.rows[i], io.MousePos.x < value_x ? -1 : 1, 0);
           }
         }
         ImGui::PopID();
-        if (follow_selection && selected && (min.y < view_top || max.y > view_bottom)) {
-          ImGui::SetScrollHereY(0.5f);
-        }
 
-        const float text_y = min.y + (kRowHeight - TextSize(kRowFont, setting.label).y) * 0.5f;
         if (selected) {
-          rows->AddRectFilled(min, max, kSelectedFill, 6.0f);
-          rows->AddRectFilled(ImVec2(min.x, min.y + 4.0f), ImVec2(min.x + 5.0f, max.y - 4.0f), kAccentU32,
-                              2.0f);
-        } else if (i + 1 < settings.size() && i + 1 != selected_) {
-          rows->AddLine(ImVec2(min.x + 16.0f, max.y - 0.5f), ImVec2(max.x - 16.0f, max.y - 0.5f), kLine);
+          DrawStyleSelectedRow(rows, style, min, row_width);
+        } else {
+          rows->AddLine(ImVec2(min.x + 16.0f, min.y + kRowHeight + 2.0f),
+                        ImVec2(min.x + row_width - 16.0f, min.y + kRowHeight + 2.0f), kSeparator);
         }
-        DrawText(rows, kRowFont, ImVec2(min.x + 24.0f, text_y), selected ? kText : kLabel, setting.label);
+        const float baseline = min.y + 29.0f;
+        const float alpha = tab.achievements && !achievements_[i].unlocked && !selected ? 0.62f : 1.0f;
+        const ImU32 text = Faded(selected ? style.selected_text : style.text, alpha);
+        const ImU32 value_color = Faded(selected ? style.selected_value : style.accent, alpha);
+        float label_x = min.x + style.indent;
+        if (style.numbered) {
+          pen.Text(min.x + 20.0f, baseline, kRowText - 2.0f, selected ? style.selected_value : Faded(style.second, alpha),
+                   std::to_string(i + 1).c_str(), Align::Center);
+        }
 
-        const std::string value = DisplayValue(setting);
-        const ImVec2 value_size = TextSize(kRowFont, value.c_str());
-        DrawText(rows, kRowFont, ImVec2(min.x + value_center - value_size.x * 0.5f, text_y),
-                 selected ? kAccentU32 : kText, value.c_str());
+        if (tab.achievements) {
+          const Achievement& achievement = achievements_[i];
+          const ImVec2 icon_min(label_x, min.y + 5.0f), icon_max(label_x + 32.0f, min.y + 37.0f);
+          rex::ui::ImmediateTexture* const icon = icons_ ? icons_->GetIcon(achievement.info) : nullptr;
+          if (icon) {
+            rows->AddImage(reinterpret_cast<ImTextureID>(icon), icon_min, icon_max, ImVec2(0.0f, 0.0f),
+                           ImVec2(1.0f, 1.0f),
+                           achievement.unlocked ? IM_COL32_WHITE : IM_COL32(110, 110, 110, 255));
+          } else {
+            rows->AddRectFilled(icon_min, icon_max, achievement.unlocked ? style.second : IM_COL32(89, 96, 107, 255),
+                                4.0f);
+          }
+          const std::string& label = achievement.info.label;
+          (IsAscii(label) ? pen : system_pen).Text(label_x + 46.0f, baseline, kRowText, text, label.c_str());
+          pen.Text(min.x + row_width - 60.0f, baseline, kRowText, value_color,
+                   std::format("{} G", achievement.info.gamerscore).c_str(), Align::Right);
+          continue;
+        }
+
+        const Setting& setting = tab.rows[i];
+        pen.Text(label_x, baseline, kRowText, text,
+                 (style.upper_case ? UpperCase(setting.label) : std::string(setting.label)).c_str());
+        pen.Text(value_x, baseline, kRowText, value_color, DisplayValue(setting).c_str(), Align::Center);
         if (selected) {
           const float cy = min.y + kRowHeight * 0.5f;
-          const float s = 6.0f;
-          const float left = min.x + value_center - value_half;
-          const float right = min.x + value_center + value_half;
-          rows->AddTriangleFilled(ImVec2(left - s, cy), ImVec2(left + s * 0.6f, cy - s),
-                                  ImVec2(left + s * 0.6f, cy + s), kAccentU32);
-          rows->AddTriangleFilled(ImVec2(right + s, cy), ImVec2(right - s * 0.6f, cy - s),
-                                  ImVec2(right - s * 0.6f, cy + s), kAccentU32);
+          for (const float side : {-1.0f, 1.0f}) {
+            const float tip = value_x + side * row_width * 0.17f;
+            const ImVec2 a(tip + side * 8.0f, cy), b(tip - side * 5.0f, cy - side * 8.0f),
+                c(tip - side * 5.0f, cy + side * 8.0f);
+            rows->AddTriangleFilled(a, c, b, value_color);
+          }
         }
+      }
+      if (row_count == 0) {
+        pen.Text(view.x + style.indent, view.y + 29.0f, kRowText, style.dim, "No achievements found");
+      }
+      if (max_scroll > 0.0f) {
+        const float bar = list_height * list_height / (list_height + max_scroll);
+        const float top = o.y + 88.0f + (list_height - bar) * scroll / max_scroll;
+        const float bar_x = o.x + 34.0f + row_width;
+        draw->AddRectFilled(ImVec2(bar_x, top), ImVec2(bar_x + 5.0f, top + bar), style.accent, 2.0f);
       }
     }
     ImGui::EndChild();
+    pen.draw = system_pen.draw = draw;
 
+    const float help = o.y + kPanelHeight - kHelpHeight;
+    draw->AddLine(ImVec2(o.x + 30.0f, help), ImVec2(o.x + 30.0f + row_width, help), style.accent, 2.0f);
+    std::string help_text;
+    if (!tab.achievements) {
+      help_text = tab.rows[selected_].help;
+    } else if (selected_ < achievements_.size()) {
+      const Achievement& achievement = achievements_[selected_];
+      help_text = achievement.unlocked ? achievement.info.description : achievement.info.unachieved_description;
+      help_text = (achievement.unlocked ? "Unlocked. " : "Locked. ") + help_text;
+    }
     {
-      const ImVec2 origin = ImGui::GetCursorScreenPos();
-      draw->AddLine(ImVec2(origin.x - 4.0f, origin.y + 6.0f), ImVec2(origin.x + content_width + 4.0f, origin.y + 6.0f),
-                    kDivider, 1.5f);
-      const float line = TextSize(kHelpFont, "Ag").y;
-      draw->AddText(ImGui::GetFont(), kHelpFont, ImVec2(origin.x + 4.0f, origin.y + 14.0f), kMuted,
-                    settings[selected_].help, nullptr, content_width - 8.0f);
-      ImGui::Dummy(ImVec2(content_width, 14.0f + 2.0f * line + 20.0f));
+      const Pen& p = IsAscii(help_text) ? pen : system_pen;
+      const char* line = help_text.c_str();
+      const char* const end = line + help_text.size();
+      for (int i = 0; i < 2 && line < end; ++i) {
+        const char* stop = p.font->CalcWordWrapPosition(p.Size(kHelpText), line, end, row_width - 8.0f);
+        if (stop == line) {
+          ++stop;
+        }
+        p.Text(o.x + 34.0f, help + 25.0f + float(i) * 23.0f, kHelpText, style.dim, line, Align::Left, stop);
+        line = stop;
+        while (line < end && (*line == ' ' || *line == '\n')) {
+          ++line;
+        }
+      }
     }
 
-    {
-      ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.14f));
-      ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.30f));
-      ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.50f));
-      ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12.0f, 5.0f));
-      ImGui::PushFont(nullptr, kHintFont + 1.0f);
-      const std::string save_text = std::format("{}  Save", save_label);
-      const std::string close_text = std::format("{}  Close", back_label);
-      if (ImGui::Button(save_text.c_str()) || ImGui::IsKeyPressed(save_key, false)) {
-        status_ = rex::cvar::SaveConfig(config_path_) ? "Saved to nfsps.toml" : "Could not save config";
+    float button_x = o.x + 34.0f;
+    const float button_y = help + 62.0f;
+    const auto button = [&](const char* id, const char* letter, const char* label) {
+      const std::string text = std::format("{}  {}", letter, label);
+      const float width = std::round(pen.Width(kButtonText, text.c_str())) + 28.0f;
+      const ImVec2 min(button_x, button_y);
+      const bool pressed = touched(id, min, ImVec2(width, 32.0f));
+      if (ImGui::IsItemActive()) {
+        draw->AddRectFilled(min, ImVec2(min.x + width, min.y + 32.0f), Faded(style.accent, 0.4f), 3.0f);
       }
-      ImGui::SameLine(0.0f, 8.0f);
-      if (ImGui::Button(close_text.c_str())) {
-        RequestClose();
-      }
-      const float button_center = ImGui::GetItemRectMin().y + ImGui::GetItemRectSize().y * 0.5f;
-      ImGui::PopFont();
-      ImGui::PopStyleVar();
-      ImGui::PopStyleColor(3);
-
-      const ImVec2 origin = ImGui::GetWindowPos();
-      const float left = ImGui::GetItemRectMax().x + 16.0f;
-      const float right = origin.x + ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x;
-      const float text_h = TextSize(kHintFont, "Ag").y;
-      if (status_) {
-        DrawText(draw, kHintFont, ImVec2(left, button_center - text_h * 0.5f), kAccentU32, status_);
-      }
-      const char* hints = "Up/Down: choose    Left/Right: change    L/R: tabs    +: close";
-      const ImVec2 hint_size = TextSize(kHintFont, hints);
-      DrawText(draw, kHintFont, ImVec2(right - hint_size.x, button_center - text_h * 0.5f), kMuted, hints);
+      draw->AddRect(min, ImVec2(min.x + width, min.y + 32.0f), style.accent, 3.0f, 0, 2.0f);
+      pen.Text(min.x + width * 0.5f, min.y + 22.0f, kButtonText, style.text, text.c_str(), Align::Center);
+      button_x += width + 12.0f;
+      return pressed;
+    };
+    if (button("##save", save_label, "Save")) {
+      status_ = rex::cvar::SaveConfig(config_path_) ? kSavedMessage : "Could not save config";
     }
+    if (button("##close", back_label, "Close")) {
+      closing_ = true;
+    }
+    const char* const status = status_ ? status_ : tab.achievements ? achievements_summary_.c_str() : nullptr;
+    if (status) {
+      pen.Text(button_x + 6.0f, button_y + 22.0f, kHintText + 1.0f, style.accent, status);
+    }
+    pen.Text(o.x + 30.0f + row_width, button_y + 22.0f, kHintText, style.dim,
+             tab.achievements ? "Up/Down: choose   L/R: tabs   +: close"
+                              : "Up/Down: choose   Left/Right: change   L/R: tabs   +: close",
+             Align::Right);
   }
   ImGui::End();
-  ImGui::PopFont();
-  ImGui::PopStyleColor(3);
-  ImGui::PopStyleVar(6);
+  ImGui::PopStyleVar(3);
 }
 
 }

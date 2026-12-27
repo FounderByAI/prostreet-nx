@@ -4,7 +4,19 @@ The XDVDFS reader, ZIP64 writer, and streaming-download service worker were
 adapted from Wivi2013/mcla-nx at commit 3e10e12322a7bd6a315f6a5c1779a07aaea0f9b6.
 https://github.com/Wivi2013/mcla-nx/tree/3e10e12322a7bd6a315f6a5c1779a07aaea0f9b6
 
-The HTML, CSS and JavaScript on this site are the source files. The installer
+The HTML, CSS and JavaScript on this site are the source files, except for
+shader-compiler.js and shader-compiler.wasm, which are built from the
+shader-compiler folder of https://github.com/Wivi2013/prostreet-nx and contain:
+  XenosRecomp: Copyright (c) 2025 hedge-dev and contributors. MIT License, with
+    GPL-3.0 changes from NFSMW-NX and ProStreet NX.
+  DirectXShaderCompiler (Microsoft), based on LLVM and Clang: University of
+    Illinois/NCSA Open Source License.
+  SPIRV-Tools (The Khronos Group): Apache License 2.0.
+  SPIRV-Headers (The Khronos Group) and DirectX-Headers (Microsoft): MIT License.
+  {fmt}: MIT License. xxHash: BSD 2-Clause License.
+  Emscripten runtime: MIT License.
+Their license texts are in shader-compiler-licenses.txt.
+ The installer
 does not include any ProStreet disc data or port binaries.
 
 The fonts in fonts/ are licensed under the SIL Open Font License 1.1:

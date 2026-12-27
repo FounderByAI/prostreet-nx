@@ -23,7 +23,7 @@ The game the runs directly with shaders compiled specifically for the Switch, us
 
   2.3: Optional: add a nice icon for your game from SteamGridDB to make it look nice on your home page.
 
-3: Press `Save as ZIP` then let the the browser do its thing. It will then download the recompiled game with everything you need for the port to run on your Switch.
+3: Press `Save as ZIP` then let the the browser do its thing. It will then download the recompiled game, build all the shaders from your own disc and put everything you need for the port to run on your Switch in one place.
   
   3.1: You can alternatively plug your console's SD card or console itself (in Hekate UMS mode), select `Write to SD card` and then select your SD card's root folder. You can skip next step if you done that.
 
@@ -43,7 +43,7 @@ The game folder should look like this at the end
           NFS/                      (Game assets)
           default.xex               (360 executable)
       shaders/
-          nfsps_shaders.nfsp        (pre-decompiled shading data)
+          nfsps_shaders.nfsp        (game shaders, built from your disc by the installer)
       tu/                           (your Title Update 2, extracted by the installer)
           default.xexp
           50BOOST.BIN
@@ -58,15 +58,21 @@ The game folder should look like this at the end
 This port comes with a built-in quick settings menu that allows the customization of some gameplay features and accessibility settings.
 
 ### How to access:
-Press L and + at the same time to open the menu. It will open the following menu:
+Press L and + at the same time to open the menu. You can change these buttons in the Menu tab.
+
+Since 1.2.1 the menu comes in five styles:
 
 <div align="center">
-  
-<img src="misc/settings_menu.png" alt="The settings menu" width="40%"> 
-<img src="misc/settings_menu_1.png" alt="The settings menu" width="40%">
-<img src="misc/settings_menu_2.png" alt="The settings menu" width="40%">
+
+<img src="misc/menu_race_day.png" alt="Race Day style" width="45%">
+<img src="misc/menu_drag_strip.png" alt="Drag Strip style" width="45%">
+<img src="misc/menu_pit_garage.png" alt="Pit Garage style" width="45%">
+<img src="misc/menu_dyno.png" alt="Dyno style" width="45%">
+<img src="misc/menu_timing_tower.png" alt="Timing Tower style" width="45%">
 
 </div>
+
+The Menu tab also has the background opacity and an FPS counter, and the Achievements tab shows what you have unlocked so far.
 
 These settings are changed at the time you apply and get saved on the configuration file. So every time you open the game, it will be configured just as it was last time you played.
 

@@ -99,7 +99,7 @@ class NfspsApp : public rex::ReXApp {
         quick_settings_open_.store(false, std::memory_order_relaxed);
       }, static_cast<rex::input::InputSystem*>(runtime()->input_system()), [this]() -> uint32_t {
         return window() ? window()->GetActualPhysicalHeight() : 720u;
-      });
+      }, runtime(), immediate_drawer());
       quick_settings_open_.store(true, std::memory_order_relaxed);
     });
   }

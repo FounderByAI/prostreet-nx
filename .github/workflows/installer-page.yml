@@ -53,7 +53,7 @@ jobs:
               (.assets | map(.name)) as $names |
               {
                 tag: .tag_name,
-                loose: ($names | contains(["nfsps.nro", "nfsps.toml", "nfsps_shaders.nfsp"])),
+                loose: ($names | contains(["nfsps.nro", "nfsps.toml"])),
                 zip: ($names | map(select(ascii_downcase | endswith(".zip"))) |
                   (map(select(ascii_downcase == "prostreet-nx.zip"))[0] //
                     if length == 1 then .[0] else null end))
@@ -65,7 +65,7 @@ jobs:
           tag=$(jq -r '.tag' <<< "$release")
           if [[ $(jq -r '.loose' <<< "$release") == true ]]; then
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir release-assets \
-              --pattern nfsps.nro --pattern nfsps.toml --pattern nfsps_shaders.nfsp
+              --pattern nfsps.nro --pattern nfsps.toml
             python3 release_payload.py stage release-assets "$tag" _site
           else
             asset=$(jq -r '.zip' <<< "$release")
