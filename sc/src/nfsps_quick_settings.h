@@ -57,7 +57,7 @@ class QuickSettingsDialog final : public rex::ui::ImGuiDialog {
     bool unlocked = false;
   };
   std::vector<Achievement> achievements_;
-  std::string achievements_summary_;
+  uint32_t unlocked_ = 0, score_ = 0, total_score_ = 0;
   std::unique_ptr<rex::ui::AchievementIconCache> icons_;
   std::size_t tab_ = 0;
   std::size_t selected_ = 0;

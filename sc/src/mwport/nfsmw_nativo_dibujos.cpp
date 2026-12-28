@@ -2394,7 +2394,7 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     if (borrar_profundidad_humo_ && pitch == 320 && claves[4] &&
         ((claves[4] >> 24) & 0xFFF) == 0x7D0 && mascaras == 0xFF &&
         (r[kInfoColor[0]] & 0xFFF) == 0 && (r[kInfoColor[1]] & 0xFFF) == 0x30 &&
-        p.vs->numero == 37 && ps && ps->numero == 208 && ps->escribe_profundidad &&
+        p.vs->huella == kHumoCuadroVs && ps && ps->huella == kHumoProfundidadPs && ps->escribe_profundidad &&
         (tipo == 8 || tipo == 13) && (control_profundidad & 0x77) == 0x36) {
       const auto ultima = profundidad_ultimo_fotograma_.find(claves[4]);
       borrar_z_humo = ultima == profundidad_ultimo_fotograma_.end() || ultima->second != swaps_presentados_ + 1;
@@ -2761,7 +2761,7 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     clave.mascaras = mascaras;
     clave.profundidad = claves[4] ? control_profundidad : 0;
     const bool humo_baja = diag_humo_ && pitch == 320 && claves[4] && ((claves[4] >> 24) & 0xFFF) == 0x7D0;
-    const bool humo_particulas = humo_baja && p.vs->numero == 107 && ps && ps->numero == 11 && tipo == 4 &&
+    const bool humo_particulas = humo_baja && p.vs->huella == kHumoParticulasVs && ps && ps->huella == kHumoParticulasPs && tipo == 4 &&
                                (r[kInfoColor[0]] & 0xFFF) == 0 && (r[kInfoColor[1]] & 0xFFF) == 0x30 &&
                                (r[kRegFetch + 1] & 0x1FFFF000u) == 0x0D3D2000u;
 
@@ -3210,7 +3210,7 @@ class DibujosVulkanImpl final : public DibujosVulkan {
     }
     Etapa(6, marca);
     if (diag_humo_ && ps) {
-      if (humo_baja && p.vs->numero == 37 && ps->numero == 208) {
+      if (humo_baja && p.vs->huella == kHumoCuadroVs && ps->huella == kHumoProfundidadPs) {
         ++humo_inicio_;
         humo_inicio_z_ = clave.profundidad;
         humo_inicio_borrado_ += borrar_z_humo ? 1 : 0;
@@ -3290,7 +3290,7 @@ class DibujosVulkanImpl final : public DibujosVulkan {
             humo_geometria_ = HuellaMuestra(origen.datos, origen.bytes, humo_geometria_);
           }
         }
-      } else if (swaps_presentados_ < humo_hasta_ && p.vs->numero == 112 && ps->numero == 1) {
+      } else if (swaps_presentados_ < humo_hasta_ && p.vs->huella == kHumoCompuestoVs && ps->huella == kHumoCompuestoPs) {
         ++humo_compuesto_;
         humo_compuesto_texturas_ = XXH3_64bits(compartidas, sizeof(compartidas));
       }

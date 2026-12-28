@@ -9,14 +9,46 @@ export { customIcon };
 
 const base = 'switch/prostreet-nx/';
 const TITLE_ID = 0x45410822;
+// Every edition has its own executable, so each one needs its own title update and its own build of the port.
 const EDITIONS = {
   '4f8b623a2a1ed06555b57da4e70411574ac962bce4b81bb100629ecc518275c2': {
     name: 'USA',
+    nro: 'nfsps.nro',
     titleUpdate: {
       'default.xexp': 'f3a44d929f0c6db239d0d22f6f64260fc89e508cbccf67f2629ca156009846f6',
       '50BOOST.BIN': '2df7e23b8386f4111f91fb417d6aac42ca2bc61b3966a3000b318da6f1cf8102',
       'NAMES.HOO': '96b18aa72ef84533c621f1e813fced9ecab04faf82a51880057bac8d9318e184',
       'ZDIR.BIN': '7dc04dc3ee9d4de4538e27fbcbaffcbda52fec8dab37e644865a10ffbe5b8a06',
+    },
+  },
+  'a318e0b58d1d2304691f31e44de8743267cf76543436d8ff83ffae8aebd37729': {
+    name: 'Europe and Australia',
+    nro: 'nfsps-eu-en.nro',
+    titleUpdate: {
+      'default.xexp': '3537b01de146e02fd2c93d678ce424bfef75e9a4975199a96a26dd51eeadcb15',
+      '50BOOST.BIN': '55d9f35db14ce9ef0ccd0040c1729eecc5b4026bc286de51a487001fd7625d21',
+      'NAMES.HOO': '96b18aa72ef84533c621f1e813fced9ecab04faf82a51880057bac8d9318e184',
+      'ZDIR.BIN': '755cad8979b6683e75cc4d5b4235fc1ea3831a19cf1db623e0d1d77d02f66dee',
+    },
+  },
+  'c2c49aa95fe7f19144c6eae3b4f608feb906ae4f42c3f740724c8efcae375012': {
+    name: 'Europe (Spanish, Italian)',
+    nro: 'nfsps-eu-es-it.nro',
+    titleUpdate: {
+      'default.xexp': '62bb4793525a2e7e19c7271edf587ca40f7403eefd2c297864beb04bf4f276d1',
+      '50BOOST.BIN': '55d9f35db14ce9ef0ccd0040c1729eecc5b4026bc286de51a487001fd7625d21',
+      'NAMES.HOO': 'd9817749a68599f10570922298e69a004f1e572e57d4dd8c91257848925b8baf',
+      'ZDIR.BIN': 'bd8c6c31c0828542831e79426fa46a1c57e03001a09b4ffc56cda2d0113cb0c7',
+    },
+  },
+  'e4c81706650abe44636be425226d7862d1edb096abeb142a3218a9794cd46884': {
+    name: 'Europe (French, German)',
+    nro: 'nfsps-eu-fr-de.nro',
+    titleUpdate: {
+      'default.xexp': 'b5448aaf7ba98413adb07c228152ae832b9a332b2167a4348bc87414f02d6276',
+      '50BOOST.BIN': '55d9f35db14ce9ef0ccd0040c1729eecc5b4026bc286de51a487001fd7625d21',
+      'NAMES.HOO': 'd9817749a68599f10570922298e69a004f1e572e57d4dd8c91257848925b8baf',
+      'ZDIR.BIN': '5ba684782dd407654c2ec0709c5d2e12e4635a0e6133261374c7930bd4798caf',
     },
   },
 };
@@ -59,8 +91,8 @@ export async function checkExecutable(bytes) {
   }
   const edition = EDITIONS[await sha256(bytes)];
   if (!edition) {
-    throw new Error('This ProStreet edition (media ID ' + header.mediaId + ') is not supported yet. ' +
-      'The port currently needs the USA disc.');
+    throw new Error('This ProStreet executable (media ID ' + header.mediaId + ') is not from a known retail disc. ' +
+      'Use an unmodified USA or European disc image.');
   }
   return { edition, mediaId: header.mediaId, bytes };
 }
@@ -99,6 +131,14 @@ export async function readTitleUpdate(file, executable) {
     }
   }
   return names.map((name) => bytesEntry('tu/' + name, files.get(name)));
+}
+
+// The title update already on the card must belong to the same disc: a mixed install does not start.
+export async function checkInstalledUpdate(file, executable) {
+  if (await sha256(await file.arrayBuffer()) !== executable.edition.titleUpdate['default.xexp']) {
+    throw new Error('The title update on the SD card is not Title Update 2 for your disc. Attach the package for media ID ' +
+      executable.mediaId + ' above.');
+  }
 }
 
 export async function readDlc(fileList) {

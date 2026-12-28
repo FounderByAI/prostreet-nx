@@ -1,5 +1,6 @@
 import { readBuild } from './installer-core.js';
 
+// Every release has these. Builds for the other disc editions have names of their own.
 const filenames = ['nfsps.nro', 'nfsps.toml'];
 
 export async function loadRelease() {
@@ -19,13 +20,16 @@ export async function loadRelease() {
   return release;
 }
 
-export async function downloadBuild(release, signal) {
-  const files = await Promise.all(filenames.map(async (name) => {
+export const hasBuild = (release, edition) => Number.isSafeInteger(release.sizes[edition.nro]) && release.sizes[edition.nro] > 0;
+
+export async function downloadBuild(release, edition, signal) {
+  if (!hasBuild(release, edition)) throw new Error(release.version + ' has no build for the ' + edition.name + ' disc.');
+  const files = await Promise.all([[edition.nro, 'nfsps.nro'], ['nfsps.toml', 'nfsps.toml']].map(async ([name, target]) => {
     const response = await fetch('payload/' + release.id + '/' + name, { signal });
     if (!response.ok) throw new Error('Could not download ' + name + ' (HTTP ' + response.status + ').');
     const bytes = await response.blob();
     if (bytes.size !== release.sizes[name]) throw new Error(name + ' download is incomplete.');
-    return new File([bytes], name);
+    return new File([bytes], target);
   }));
   return readBuild(files);
 }

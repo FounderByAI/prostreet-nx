@@ -18,6 +18,7 @@ static_assert(REX_CODE_BASE == 0x82140000ull && REX_CODE_SIZE == 0x9C63D4ull &&
               "TU2 builds require the matching 0.0.2.11 codegen output");
 #endif
 #include "native/graphics.h"
+#include "nfsps_language.h"
 #include "nfsps_quick_settings.h"
 #if defined(NFSPS_MWPORT)
 #include "mwport/nfsmw_ajustes_graficos.h"
@@ -57,6 +58,7 @@ class NfspsApp : public rex::ReXApp {
 #if defined(NFSPS_TU2)
     config.required_executable_patch = "update:\\default.xexp";
     config.expected_executable_version = 0x0000020B;
+    nfsps::SelectGameLanguage(config.expected_executable_version);
 #endif
     if (!config.graphics && (config.gpu_plugin.empty() || config.gpu_plugin == "xenos"))
       config.graphics = nfsps::native::CreateGraphics();

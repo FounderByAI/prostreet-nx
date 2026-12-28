@@ -57,7 +57,8 @@ if(REXGLUE_PLATFORM_SWITCH)
         src/native/original_shaders.cpp src/native/shader_hooks.cpp
         src/native/render_tiling_hooks.cpp src/native/shader_library.cpp)
     target_sources(nfsps PRIVATE src/native/frame_gpu.cpp src/native/frame_processor.cpp
-        src/nfsps_quick_settings.cpp src/nfsps_menu_styles.cpp src/nfsps_menu_fonts.cpp
+        src/nfsps_quick_settings.cpp src/nfsps_language.cpp src/nfsps_menu_text.cpp
+        src/nfsps_menu_styles.cpp src/nfsps_menu_fonts.cpp
         src/nfsps_fps_counter.cpp src/nfsps_guest_draw_fetch.cpp)
     set_property(SOURCE src/native/frame_processor.cpp APPEND PROPERTY INCLUDE_DIRECTORIES
         "${REXSDK_DIR}/thirdparty/xxHash")
@@ -104,7 +105,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     target_compile_definitions(nfsps PRIVATE NFSPS_TU2=1)
     set(NFSPS_NRO_ICON "" CACHE FILEPATH "NRO icon (256x256 JPEG); empty uses the libnx default")
     rexglue_switch_add_nro(nfsps NAME "Need For Speed: ProStreet"
-        AUTHOR "Wivi2013" VERSION "1.2.1" ICON "${NFSPS_NRO_ICON}")
+        AUTHOR "Wivi2013" VERSION "1.3.0" ICON "${NFSPS_NRO_ICON}")
 endif()
 
 if(WIN32)

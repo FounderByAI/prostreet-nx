@@ -78,4 +78,11 @@ const char* NombreUso(uint8_t uso);
 
 bool FetchCoherentes(const EntradaShader& vs, std::span<const uint32_t> parcheado);
 
+inline constexpr uint64_t kHumoCuadroVs = 0x569982BBFECC77C1;
+inline constexpr uint64_t kHumoProfundidadPs = 0x7163E4C8BCB3E9D7;
+inline constexpr uint64_t kHumoParticulasVs = 0xEBAF6EEB456FA1FE;
+inline constexpr uint64_t kHumoParticulasPs = 0x0424738EAF9DB3E9;
+inline constexpr uint64_t kHumoCompuestoVs = 0x9BADF7E3FDA20D47;
+inline constexpr uint64_t kHumoCompuestoPs = 0x8FEDFA172B646653;
+
 }

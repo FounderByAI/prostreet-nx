@@ -65,7 +65,7 @@ jobs:
           tag=$(jq -r '.tag' <<< "$release")
           if [[ $(jq -r '.loose' <<< "$release") == true ]]; then
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir release-assets \
-              --pattern nfsps.nro --pattern nfsps.toml
+              --pattern 'nfsps*.nro' --pattern nfsps.toml
             python3 release_payload.py stage release-assets "$tag" _site
           else
             asset=$(jq -r '.zip' <<< "$release")

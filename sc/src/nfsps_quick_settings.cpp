@@ -1,7 +1,9 @@
 #include "nfsps_quick_settings.h"
 
 #include "nfsps_fps_counter.h"
+#include "nfsps_language.h"
 #include "nfsps_menu_styles.h"
+#include "nfsps_menu_text.h"
 
 #include <algorithm>
 #include <array>
@@ -29,11 +31,6 @@
 namespace nfsps {
 namespace {
 
-struct Choice {
-  std::string_view value;
-  const char* label;
-};
-
 enum class Unit { None, Fps, Percent, WholePercent, Multiplier };
 
 struct Setting {
@@ -44,6 +41,8 @@ struct Setting {
   Unit unit = Unit::None;
   double step = 0;
 };
+
+constexpr const char* kLanguageKey = "nfsps_language";
 
 constexpr Choice kGameplayCaps[] = {{"30", "30 FPS"}, {"60", "Auto 60 FPS"}, {"0", "Uncapped"}};
 constexpr Choice kCutsceneCaps[] = {{"0", "Uncapped"}, {"30", "30 FPS"}, {"60", "60 FPS"}};
@@ -64,6 +63,7 @@ constexpr Choice kShortcuts[] = {{"L+Plus", "L + Plus"}, {"R+Plus", "R + Plus"},
 constexpr Choice kOffOn[] = {{"false", "Off"}, {"true", "On"}};
 
 constexpr Setting kGeneral[] = {
+    {kLanguageKey, "Language", nullptr},
     {"video_fps_cap", "Gameplay frame cap",
      "Frame limit in races and menus. 30 FPS matches the Xbox 360. Auto 60 FPS runs up to 60 when the "
      "console keeps up. Uncapped removes the limit.",
@@ -155,15 +155,20 @@ std::size_t BuildTabs(bool native_graphics, std::array<Tab, kMaxTabs>& tabs) {
   return count;
 }
 
-auto FindChoice(const Setting& setting, std::string_view value) {
-  return std::ranges::find(setting.choices, value, &Choice::value);
+std::span<const Choice> Choices(const Setting& setting) {
+  return setting.key == kLanguageKey ? LanguageChoices() : setting.choices;
+}
+
+auto FindChoice(std::span<const Choice> choices, std::string_view value) {
+  return std::ranges::find(choices, value, &Choice::value);
 }
 
 std::string DisplayValue(const Setting& setting) {
   const std::string value = rex::cvar::GetFlagByName(setting.key);
-  const auto choice = FindChoice(setting, value);
-  if (choice != setting.choices.end()) {
-    return choice->label;
+  const std::span<const Choice> choices = Choices(setting);
+  const auto choice = FindChoice(choices, value);
+  if (choice != choices.end()) {
+    return Translate(choice->label);
   }
   if (setting.unit == Unit::Fps) {
     return value + " FPS";
@@ -190,10 +195,10 @@ std::size_t NextChoice(std::size_t current, std::size_t count, int direction) {
 
 bool CycleValue(const Setting& setting, int direction) {
   const std::string value = rex::cvar::GetFlagByName(setting.key);
-  if (!setting.choices.empty()) {
-    const auto current = FindChoice(setting, value) - setting.choices.begin();
-    const auto next = NextChoice(current, setting.choices.size(), direction);
-    return rex::cvar::SetFlagByName(setting.key, setting.choices[next].value);
+  if (const std::span<const Choice> choices = Choices(setting); !choices.empty()) {
+    const auto current = FindChoice(choices, value) - choices.begin();
+    const auto next = NextChoice(current, choices.size(), direction);
+    return rex::cvar::SetFlagByName(setting.key, choices[next].value);
   }
 
   const auto* info = rex::cvar::GetFlagInfo(setting.key);
@@ -271,12 +276,6 @@ ImU32 Faded(ImU32 color, float alpha) {
   return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
 }
 
-std::string UpperCase(std::string_view text) {
-  std::string upper(text);
-  std::ranges::transform(upper, upper.begin(), [](char c) { return c >= 'a' && c <= 'z' ? char(c - 32) : c; });
-  return upper;
-}
-
 bool IsAscii(std::string_view text) {
   return std::ranges::all_of(text, [](char c) { return static_cast<unsigned char>(c) < 0x80; });
 }
@@ -292,13 +291,30 @@ void AddQuickSettingsFonts(ImFontAtlas* atlas) {
     std::snprintf(config.Name, sizeof(config.Name), "%s", name);
     return atlas->AddFontFromMemoryTTF(const_cast<void*>(data), bytes, size, &config, ranges);
   };
-  static const ImWchar kAscii[] = {0x0020, 0x007E, 0};
+
+  static ImVector<ImWchar> letters;
+  if (letters.empty()) {
+    ImFontGlyphRangesBuilder builder;
+    static const ImWchar kAscii[] = {0x0020, 0x007E, 0};
+    builder.AddRanges(kAscii);
+    const auto add_text = [&](const char* text) {
+      if (text) {
+        builder.AddText(text);
+        builder.AddText(UpperCase(text).c_str());
+      }
+    };
+    for (const MenuText& text : MenuTexts()) {
+      for (const char* translated : text.translated) add_text(translated);
+    }
+    for (const Choice& choice : LanguageChoices()) add_text(choice.label);
+    builder.BuildRanges(&letters);
+  }
   for (int i = 0; i < kMenuStyleCount; ++i) {
     const MenuStyle& style = GetMenuStyle(i);
     const auto data = MenuStyleFont(i);
     const float size = kRowText * style.scale * style.line;
-    g_style_fonts[i].handheld = add(data.data(), int(data.size()), std::round(size), kAscii, style.label);
-    g_style_fonts[i].docked = add(data.data(), int(data.size()), std::round(size * 1.5f), kAscii, style.label);
+    g_style_fonts[i].handheld = add(data.data(), int(data.size()), std::round(size), letters.Data, style.label);
+    g_style_fonts[i].docked = add(data.data(), int(data.size()), std::round(size * 1.5f), letters.Data, style.label);
   }
 
   static const bool pl_ready = R_SUCCEEDED(plInitialize(PlServiceType_User));
@@ -308,7 +324,8 @@ void AddQuickSettingsFonts(ImFontAtlas* atlas) {
     REXLOG_WARN("Quick settings: system font unavailable, using the default font");
     return;
   }
-  static const ImWchar kRanges[] = {0x0020, 0x00FF, 0x2013, 0x2014, 0x2018, 0x201D,
+
+  static const ImWchar kRanges[] = {0x0020, 0x017F, 0x2013, 0x2014, 0x2018, 0x201D,
                                     0x2022, 0x2022, 0x2026, 0x2026, 0x2122, 0x2122, 0};
   g_system_font.handheld = add(font.address, int(font.size), 24.0f, kRanges, "Switch system font 24");
   g_system_font.docked = add(font.address, int(font.size), 36.0f, kRanges, "Switch system font 36");
@@ -330,16 +347,14 @@ QuickSettingsDialog::QuickSettingsDialog(rex::ui::ImGuiDrawer* drawer,
     return;
   }
   const auto& manager = runtime->kernel_state()->achievements();
-  uint32_t unlocked = 0, score = 0, total = 0;
   for (auto& info : manager.ListAchievements()) {
     const bool is_unlocked = manager.IsUnlocked(info.id);
-    unlocked += is_unlocked;
-    score += is_unlocked ? info.gamerscore : 0;
-    total += info.gamerscore;
+    unlocked_ += is_unlocked;
+    score_ += is_unlocked ? info.gamerscore : 0;
+    total_score_ += info.gamerscore;
     achievements_.push_back({std::move(info), is_unlocked});
   }
   std::ranges::stable_partition(achievements_, &Achievement::unlocked);
-  achievements_summary_ = std::format("{} / {} unlocked   {} / {} G", unlocked, achievements_.size(), score, total);
   if (immediate_drawer) {
     icons_ = std::make_unique<rex::ui::AchievementIconCache>(immediate_drawer, runtime);
   }
@@ -432,7 +447,8 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
     std::array<float, kMaxTabs> tab_x{}, tab_width{};
     float x = o.x + 82.0f;
     for (std::size_t t = 0; t < tab_count; ++t) {
-      names[t] = style.upper_case ? UpperCase(tabs[t].name) : std::string(tabs[t].name);
+      names[t] = Translate(tabs[t].name);
+      if (style.upper_case) names[t] = UpperCase(names[t]);
       tab_x[t] = x;
       tab_width[t] = std::round(pen.Width(kRowText, names[t].c_str())) + 30.0f;
       ImGui::PushID(int(t));
@@ -462,7 +478,7 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
       } else if (input_ && key == "input_vibracion" && rex::cvar::GetFlagByName(setting.key) == "false") {
         input_->CancelRumblePreview();
       }
-      return nullptr;
+      return key == kLanguageKey ? "Save and restart the game" : nullptr;
     };
 
     const std::size_t previous_selection = selected_;
@@ -480,7 +496,7 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
       status_ = adjust(tab.rows[selected_], direction, direction);
     }
     if (ImGui::IsKeyPressed(save_key, false)) {
-      status_ = rex::cvar::SaveConfig(config_path_) ? kSavedMessage : "Could not save config";
+      status_ = SaveSettings(config_path_) ? kSavedMessage : "Could not save config";
     }
 
     ImDrawList* const back = ImGui::GetBackgroundDrawList();
@@ -581,7 +597,7 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
 
         const Setting& setting = tab.rows[i];
         pen.Text(label_x, baseline, kRowText, text,
-                 (style.upper_case ? UpperCase(setting.label) : std::string(setting.label)).c_str());
+                 (style.upper_case ? UpperCase(Translate(setting.label)) : std::string(Translate(setting.label))).c_str());
         pen.Text(value_x, baseline, kRowText, value_color, DisplayValue(setting).c_str(), Align::Center);
         if (selected) {
           const float cy = min.y + kRowHeight * 0.5f;
@@ -594,7 +610,7 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
         }
       }
       if (row_count == 0) {
-        pen.Text(view.x + style.indent, view.y + 29.0f, kRowText, style.dim, "No achievements found");
+        pen.Text(view.x + style.indent, view.y + 29.0f, kRowText, style.dim, Translate("No achievements found"));
       }
       if (max_scroll > 0.0f) {
         const float bar = list_height * list_height / (list_height + max_scroll);
@@ -610,14 +626,15 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
     draw->AddLine(ImVec2(o.x + 30.0f, help), ImVec2(o.x + 30.0f + row_width, help), style.accent, 2.0f);
     std::string help_text;
     if (!tab.achievements) {
-      help_text = tab.rows[selected_].help;
+      const Setting& setting = tab.rows[selected_];
+      help_text = Translate(setting.key == kLanguageKey ? LanguageHelp() : setting.help);
     } else if (selected_ < achievements_.size()) {
       const Achievement& achievement = achievements_[selected_];
       help_text = achievement.unlocked ? achievement.info.description : achievement.info.unachieved_description;
-      help_text = (achievement.unlocked ? "Unlocked. " : "Locked. ") + help_text;
+      help_text = std::string(Translate(achievement.unlocked ? "Unlocked." : "Locked.")) + " " + help_text;
     }
     {
-      const Pen& p = IsAscii(help_text) ? pen : system_pen;
+      const Pen& p = !tab.achievements || IsAscii(help_text) ? pen : system_pen;
       const char* line = help_text.c_str();
       const char* const end = line + help_text.size();
       for (int i = 0; i < 2 && line < end; ++i) {
@@ -648,20 +665,30 @@ void QuickSettingsDialog::OnDraw(ImGuiIO& io) {
       button_x += width + 12.0f;
       return pressed;
     };
-    if (button("##save", save_label, "Save")) {
-      status_ = rex::cvar::SaveConfig(config_path_) ? kSavedMessage : "Could not save config";
+    if (button("##save", save_label, Translate("Save"))) {
+      status_ = SaveSettings(config_path_) ? kSavedMessage : "Could not save config";
     }
-    if (button("##close", back_label, "Close")) {
+    if (button("##close", back_label, Translate("Close"))) {
       closing_ = true;
     }
-    const char* const status = status_ ? status_ : tab.achievements ? achievements_summary_.c_str() : nullptr;
-    if (status) {
-      pen.Text(button_x + 6.0f, button_y + 22.0f, kHintText + 1.0f, style.accent, status);
+    const std::string status =
+        status_ ? Translate(status_)
+        : tab.achievements ? std::format("{} / {} {}   {} / {} G", unlocked_, achievements_.size(),
+                                         Translate("unlocked"), score_, total_score_)
+                           : std::string();
+    float hint_left = button_x + 6.0f;
+    if (!status.empty()) {
+      pen.Text(hint_left, button_y + 22.0f, kHintText + 1.0f, style.accent, status.c_str());
+      hint_left += pen.Width(kHintText + 1.0f, status.c_str()) + 16.0f;
     }
-    pen.Text(o.x + 30.0f + row_width, button_y + 22.0f, kHintText, style.dim,
-             tab.achievements ? "Up/Down: choose   L/R: tabs   +: close"
-                              : "Up/Down: choose   Left/Right: change   L/R: tabs   +: close",
-             Align::Right);
+
+    const char* const hint = Translate(tab.achievements
+                                           ? "Up/Down: choose   L/R: tabs   +: close"
+                                           : "Up/Down: choose   Left/Right: change   L/R: tabs   +: close");
+    const float hint_right = o.x + 30.0f + row_width;
+    if (hint_right - pen.Width(kHintText, hint) >= hint_left) {
+      pen.Text(hint_right, button_y + 22.0f, kHintText, style.dim, hint, Align::Right);
+    }
   }
   ImGui::End();
   ImGui::PopStyleVar(3);

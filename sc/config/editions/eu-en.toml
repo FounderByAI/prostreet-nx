@@ -1,0 +1,1748 @@
+non_argument_as_local = true
+cr_as_local = true
+xer_as_local = true
+ctr_as_local = true
+non_volatile_as_local = true
+
+[[switch_tables]]
+address = 0x8249254C
+register = 11
+labels = [0x82492564, 0x82492564, 0x82492574, 0x82492564, 0x82492564]
+
+[[switch_tables]]
+address = 0x82743080
+register = 11
+labels = [0x82743534, 0x8274353C, 0x82743534, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C]
+
+[[switch_tables]]
+address = 0x82743330
+register = 11
+labels = [0x8274353C, 0x8274353C, 0x82743308, 0x82743344]
+
+[[switch_tables]]
+address = 0x82743374
+register = 11
+labels = [0x827434DC, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x827434E4, 0x82743504, 0x8274350C, 0x82743514, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x8274353C, 0x82743534]
+
+[[midasm_hook]]
+address = 0x8225D3F4
+name = "nfsps_worker_poll_zero"
+registers = ["r11"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82876AD0
+name = "nfsps_graphics_poll_backoff"
+registers = []
+
+[rexcrt]
+memmove = 0x82A4AD80
+memset = 0x82A4B2B0
+
+[functions."0x82172E98"]
+end = 0x82172EB8
+share_registers = true
+
+[functions."0x8217A190"]
+size = 8
+
+[functions."0x8217A218"]
+size = 8
+
+[functions."0x8217A220"]
+size = 8
+
+[functions."0x8217A288"]
+size = 8
+
+[functions."0x82191C40"]
+size = 8
+
+[functions."0x8220D618"]
+size = 4
+
+[functions."0x8221A7E8"]
+end = 0x8221A7F4
+share_registers = true
+
+[functions."0x8221D748"]
+end = 0x8221D754
+share_registers = true
+
+[functions."0x82220950"]
+end = 0x82220970
+share_registers = true
+
+[functions."0x82220970"]
+end = 0x82220978
+share_registers = true
+
+[functions."0x82236938"]
+size = 4
+
+[functions."0x82246858"]
+end = 0x82246878
+share_registers = true
+
+[functions."0x8224C510"]
+size = 8
+
+[functions."0x8224C518"]
+size = 8
+
+[functions."0x8224C520"]
+size = 8
+
+[functions."0x8224C558"]
+size = 8
+
+[functions."0x8224C590"]
+size = 8
+
+[functions."0x8224C600"]
+size = 8
+
+[functions."0x8224C628"]
+size = 8
+
+[functions."0x8224C630"]
+size = 8
+
+[functions."0x8224C6B8"]
+size = 8
+
+[functions."0x8224C6D8"]
+size = 8
+
+[functions."0x8224C718"]
+size = 8
+
+[functions."0x8224C770"]
+size = 8
+
+[functions."0x8224C780"]
+size = 8
+
+[functions."0x8224C7A0"]
+size = 8
+
+[functions."0x8224C810"]
+size = 8
+
+[functions."0x822A7B38"]
+size = 4
+
+[functions."0x822B3BA0"]
+size = 8
+
+[functions."0x822B7DE0"]
+size = 4
+
+[functions."0x822C2178"]
+end = 0x822C2198
+share_registers = true
+
+[functions."0x822C2198"]
+end = 0x822C21B8
+share_registers = true
+
+[functions."0x822C21B8"]
+end = 0x822C21D8
+share_registers = true
+
+[functions."0x822C5528"]
+size = 8
+
+[functions."0x822C5538"]
+size = 8
+
+[functions."0x822C5558"]
+size = 8
+
+[functions."0x822C5588"]
+size = 8
+
+[functions."0x822C55B0"]
+size = 8
+
+[functions."0x822C5640"]
+size = 8
+
+[functions."0x822C5698"]
+size = 8
+
+[functions."0x822C56C8"]
+size = 8
+
+[functions."0x822E09B8"]
+end = 0x822E09D8
+share_registers = true
+
+[functions."0x822E2910"]
+size = 4
+
+[functions."0x82306E68"]
+end = 0x82306E78
+share_registers = true
+
+[functions."0x82310960"]
+end = 0x8231096C
+share_registers = true
+
+[functions."0x8231EF38"]
+end = 0x8231EF54
+share_registers = true
+
+[functions."0x82320DC0"]
+end = 0x82320DDC
+share_registers = true
+
+[functions."0x82333218"]
+name = "sub_82333218"
+
+[functions."0x82333244"]
+end = 0x82333250
+share_registers = true
+parent = 0x82333218
+
+[functions."0x823353D8"]
+end = 0x82335410
+share_registers = true
+
+[functions."0x82335404"]
+end = 0x82335410
+share_registers = true
+parent = 0x823353D8
+
+[functions."0x823D7628"]
+end = 0x823D7638
+share_registers = true
+
+[functions."0x824002A8"]
+end = 0x824002B8
+share_registers = true
+
+[functions."0x824002B8"]
+end = 0x824002D4
+share_registers = true
+
+[functions."0x82400308"]
+end = 0x82400338
+share_registers = true
+
+[functions."0x82400338"]
+end = 0x8240036C
+share_registers = true
+
+[functions."0x824003A8"]
+end = 0x824003B8
+share_registers = true
+
+[functions."0x824003B8"]
+size = 8
+
+[functions."0x82400458"]
+end = 0x82400468
+share_registers = true
+
+[functions."0x82400468"]
+end = 0x824004A4
+share_registers = true
+
+[functions."0x82400510"]
+end = 0x82400548
+share_registers = true
+
+[functions."0x82400548"]
+end = 0x82400558
+share_registers = true
+
+[functions."0x82400740"]
+size = 4
+
+[functions."0x824007D0"]
+end = 0x824007E4
+share_registers = true
+
+[functions."0x824007F8"]
+end = 0x8240080C
+share_registers = true
+
+[functions."0x82413CB8"]
+size = 8
+
+[functions."0x8242A2B8"]
+end = 0x8242A374
+share_registers = true
+
+[functions."0x8244A448"]
+end = 0x8244A454
+share_registers = true
+
+[functions."0x824597B0"]
+name = "sub_824597B0"
+
+[functions."0x824599F0"]
+end = 0x82459A2C
+share_registers = true
+
+[functions."0x8245A0E8"]
+end = 0x8245A124
+share_registers = true
+
+[functions."0x8245A3F8"]
+end = 0x8245A434
+share_registers = true
+
+[functions."0x82465C00"]
+name = "sub_82465C00"
+
+[functions."0x82486728"]
+end = 0x82486734
+share_registers = true
+
+[functions."0x8248C1B8"]
+end = 0x8248C1C8
+share_registers = true
+
+[functions."0x8248DDF8"]
+end = 0x8248DE18
+share_registers = true
+
+[functions."0x8248DE18"]
+size = 4
+
+[functions."0x8248DFF0"]
+end = 0x8248E014
+share_registers = true
+
+[functions."0x8248EC48"]
+end = 0x8248EC78
+share_registers = true
+
+[functions."0x8248EC78"]
+end = 0x8248ECA8
+share_registers = true
+
+[functions."0x8248F4B0"]
+end = 0x8248F4E8
+share_registers = true
+
+[functions."0x8248FE48"]
+end = 0x8248FE80
+share_registers = true
+
+[functions."0x8248FEA0"]
+end = 0x8248FEFC
+share_registers = true
+
+[functions."0x8248FED8"]
+end = 0x8248FEFC
+share_registers = true
+parent = 0x8248FEA0
+
+[functions."0x82490C70"]
+end = 0x82490CA8
+share_registers = true
+
+[functions."0x82495820"]
+end = 0x82495844
+share_registers = true
+
+[functions."0x8249E2E0"]
+end = 0x8249E300
+share_registers = true
+
+[functions."0x8249E300"]
+end = 0x8249E320
+share_registers = true
+
+[functions."0x8249E320"]
+end = 0x8249E340
+share_registers = true
+
+[functions."0x8249E340"]
+end = 0x8249E360
+share_registers = true
+
+[functions."0x8249E360"]
+end = 0x8249E37C
+share_registers = true
+
+[functions."0x8249E3A0"]
+end = 0x8249E3C0
+share_registers = true
+
+[functions."0x824A2468"]
+size = 8
+
+[functions."0x824A2538"]
+size = 8
+
+[functions."0x824A2620"]
+size = 8
+
+[functions."0x824A24D0"]
+size = 8
+
+[functions."0x824A2590"]
+size = 8
+
+[functions."0x824A2570"]
+end = 0x824A2580
+share_registers = true
+
+[functions."0x824A2500"]
+end = 0x824A2508
+share_registers = true
+
+[functions."0x824A25E8"]
+size = 8
+
+[functions."0x824C32B8"]
+end = 0x824C32E4
+share_registers = true
+
+[functions."0x824C3408"]
+name = "sub_824C3408"
+
+[functions."0x824C3D00"]
+end = 0x824C3D20
+share_registers = true
+
+[functions."0x824C3D20"]
+end = 0x824C3D3C
+share_registers = true
+
+[functions."0x824FBD38"]
+size = 4
+
+[functions."0x824FDD68"]
+size = 4
+
+[functions."0x824FE818"]
+size = 4
+
+[functions."0x824FFBA0"]
+size = 4
+
+[functions."0x82512C00"]
+end = 0x82512C20
+share_registers = true
+
+[functions."0x8251E608"]
+end = 0x8251E614
+share_registers = true
+
+[functions."0x82590130"]
+size = 8
+
+[functions."0x82590188"]
+size = 8
+
+[functions."0x82590050"]
+end = 0x82590060
+share_registers = true
+
+[functions."0x82590060"]
+end = 0x82590070
+share_registers = true
+
+[functions."0x825901B0"]
+size = 8
+
+[functions."0x825901D0"]
+size = 8
+
+[functions."0x825900C0"]
+size = 8
+
+[functions."0x82590030"]
+size = 8
+
+[functions."0x82590138"]
+end = 0x82590148
+share_registers = true
+
+[functions."0x825900D8"]
+size = 8
+
+[functions."0x82590160"]
+end = 0x82590170
+share_registers = true
+
+[functions."0x825900A8"]
+size = 8
+
+[functions."0x825901A0"]
+end = 0x825901B0
+share_registers = true
+
+[functions."0x825901D8"]
+end = 0x825901E8
+share_registers = true
+
+[functions."0x82593368"]
+end = 0x82593374
+share_registers = true
+
+[functions."0x825C5870"]
+size = 4
+
+[functions."0x8262F928"]
+end = 0x8262F954
+share_registers = true
+
+[functions."0x826606C0"]
+size = 8
+
+[functions."0x826606E0"]
+size = 8
+
+[functions."0x82660720"]
+size = 8
+
+[functions."0x82660728"]
+size = 8
+
+[functions."0x82660778"]
+size = 8
+
+[functions."0x82660780"]
+size = 8
+
+[functions."0x826607A0"]
+size = 8
+
+[functions."0x826607C8"]
+size = 8
+
+[functions."0x8266E358"]
+end = 0x8266E380
+share_registers = true
+
+[functions."0x8266E374"]
+end = 0x8266E380
+share_registers = true
+parent = 0x8266E358
+
+[functions."0x8267A200"]
+end = 0x8267A220
+share_registers = true
+
+[functions."0x8267ED28"]
+end = 0x8267ED48
+share_registers = true
+
+[functions."0x8267ED48"]
+end = 0x8267ED64
+share_registers = true
+
+[functions."0x826A3BD8"]
+size = 8
+
+[functions."0x826C8A88"]
+name = "sub_826C8A88"
+
+[functions."0x826D8648"]
+end = 0x826D8668
+share_registers = true
+
+[functions."0x826E4368"]
+name = "sub_826E4368"
+
+[functions."0x826E9A90"]
+name = "sub_826E9A90"
+
+[functions."0x8272F3C8"]
+size = 8
+
+[functions."0x8272F418"]
+size = 8
+
+[functions."0x8272F488"]
+size = 8
+
+[functions."0x8272F4B0"]
+size = 8
+
+[functions."0x8273FF20"]
+end = 0x8273FF54
+share_registers = true
+
+[functions."0x82743768"]
+size = 4
+
+[functions."0x827501E0"]
+size = 8
+
+[functions."0x82753BB0"]
+end = 0x82753BC8
+share_registers = true
+
+[functions."0x82753BC8"]
+end = 0x82753BE0
+share_registers = true
+
+[functions."0x82753BE0"]
+end = 0x82753C00
+share_registers = true
+
+[functions."0x8275E168"]
+size = 8
+
+[functions."0x82760E30"]
+end = 0x82760E54
+share_registers = true
+
+[functions."0x82760E44"]
+end = 0x82760E54
+share_registers = true
+parent = 0x82760E30
+
+[functions."0x827782A0"]
+end = 0x827782FC
+share_registers = true
+
+[functions."0x827782F4"]
+end = 0x827782FC
+share_registers = true
+parent = 0x827782A0
+
+[functions."0x82781B48"]
+end = 0x82781B50
+share_registers = true
+
+[functions."0x827A7AE8"]
+end = 0x827A7B00
+share_registers = true
+
+[functions."0x827F8130"]
+end = 0x827F8158
+share_registers = true
+
+[functions."0x827FE3D8"]
+end = 0x827FE5C4
+share_registers = true
+
+[functions."0x8281A400"]
+end = 0x8281A40C
+share_registers = true
+
+[functions."0x8283D6E8"]
+name = "sub_8283D6E8"
+
+[functions."0x828E0A38"]
+end = 0x828E0A5C
+share_registers = true
+
+[functions."0x828E3008"]
+end = 0x828E3020
+share_registers = true
+
+[functions."0x828E3020"]
+end = 0x828E3038
+share_registers = true
+
+[functions."0x828E8998"]
+end = 0x828E89B0
+share_registers = true
+
+[functions."0x828E89B0"]
+end = 0x828E89C8
+share_registers = true
+
+[functions."0x828EF408"]
+size = 8
+
+[functions."0x828EF4D8"]
+size = 8
+
+[functions."0x828EF510"]
+size = 8
+
+[functions."0x828F9B80"]
+end = 0x828F9B98
+share_registers = true
+
+[functions."0x828F9B98"]
+end = 0x828F9BB0
+share_registers = true
+
+[functions."0x828F9BB0"]
+end = 0x828F9BC8
+share_registers = true
+
+[functions."0x828F9BC8"]
+end = 0x828F9BE0
+share_registers = true
+
+[functions."0x828F9BE0"]
+end = 0x828F9BF8
+share_registers = true
+
+[functions."0x828F9BF8"]
+end = 0x828F9C10
+share_registers = true
+
+[functions."0x828F9C10"]
+end = 0x828F9C28
+share_registers = true
+
+[functions."0x828FB0B8"]
+end = 0x828FB0C8
+share_registers = true
+
+[functions."0x828FB0C8"]
+end = 0x828FB0D8
+share_registers = true
+
+[functions."0x828FB0D8"]
+end = 0x828FB0E8
+share_registers = true
+
+[functions."0x828FB0F8"]
+end = 0x828FB108
+share_registers = true
+
+[functions."0x828FB138"]
+end = 0x828FB148
+share_registers = true
+
+[functions."0x828FB148"]
+end = 0x828FB158
+share_registers = true
+
+[functions."0x828FB158"]
+size = 8
+
+[functions."0x828FB170"]
+end = 0x828FB180
+share_registers = true
+
+[functions."0x828FB180"]
+end = 0x828FB190
+share_registers = true
+
+[functions."0x828FB190"]
+end = 0x828FB1A0
+share_registers = true
+
+[functions."0x828FB1C0"]
+end = 0x828FB1D0
+share_registers = true
+
+[functions."0x828FB1D0"]
+end = 0x828FB1E0
+share_registers = true
+
+[functions."0x828FB1E0"]
+size = 8
+
+[functions."0x828FB1E8"]
+end = 0x828FB1F8
+share_registers = true
+
+[functions."0x82901230"]
+end = 0x82901248
+share_registers = true
+
+[functions."0x82903B08"]
+size = 8
+
+[functions."0x82903B68"]
+size = 8
+
+[functions."0x82903C20"]
+size = 8
+
+[functions."0x82910A30"]
+end = 0x82910A48
+share_registers = true
+
+[functions."0x82910A48"]
+end = 0x82910A60
+share_registers = true
+
+[functions."0x82910A60"]
+end = 0x82910A74
+share_registers = true
+
+[functions."0x82910A90"]
+end = 0x82910AA8
+share_registers = true
+
+[functions."0x82918860"]
+end = 0x82918870
+share_registers = true
+
+[functions."0x829188A0"]
+size = 8
+
+[functions."0x829188B8"]
+end = 0x829188C8
+share_registers = true
+
+[functions."0x829188D8"]
+size = 8
+
+[functions."0x829188E0"]
+end = 0x829188F0
+share_registers = true
+
+[functions."0x82918948"]
+size = 8
+
+[functions."0x82918950"]
+size = 8
+
+[functions."0x82918968"]
+end = 0x82918978
+share_registers = true
+
+[functions."0x82918978"]
+end = 0x82918988
+share_registers = true
+
+[functions."0x8291EA18"]
+size = 8
+
+[functions."0x8292BE70"]
+end = 0x8292BE80
+share_registers = true
+
+[functions."0x8292BE80"]
+end = 0x8292BE90
+share_registers = true
+
+[functions."0x8292BE90"]
+end = 0x8292BEA0
+share_registers = true
+
+[functions."0x8292BEA0"]
+end = 0x8292BEB0
+share_registers = true
+
+[functions."0x8292BEB0"]
+end = 0x8292BEC0
+share_registers = true
+
+[functions."0x8292BEC0"]
+end = 0x8292BED0
+share_registers = true
+
+[functions."0x8292BED0"]
+end = 0x8292BEE0
+share_registers = true
+
+[functions."0x8292BEE0"]
+end = 0x8292BEF0
+share_registers = true
+
+[functions."0x8292BEF0"]
+size = 8
+
+[functions."0x8292BF18"]
+end = 0x8292BF28
+share_registers = true
+
+[functions."0x8292CD10"]
+end = 0x8292CD18
+share_registers = true
+
+[functions."0x8292CD20"]
+end = 0x8292CD28
+share_registers = true
+
+[functions."0x8293AE20"]
+end = 0x8293AE38
+share_registers = true
+
+[functions."0x8293AE38"]
+end = 0x8293AE50
+share_registers = true
+
+[functions."0x8293AE50"]
+end = 0x8293AE68
+share_registers = true
+
+[functions."0x8293AE68"]
+end = 0x8293AE7C
+share_registers = true
+
+[functions."0x8293AEF8"]
+end = 0x8293AF0C
+share_registers = true
+
+[functions."0x8293B558"]
+end = 0x8293B56C
+share_registers = true
+
+[functions."0x8293BC20"]
+size = 8
+
+[functions."0x8293BC48"]
+size = 8
+
+[functions."0x8293BC60"]
+size = 8
+
+[functions."0x8293BC78"]
+end = 0x8293BC88
+share_registers = true
+
+[functions."0x8293BC98"]
+end = 0x8293BCA8
+share_registers = true
+
+[functions."0x8293BCA8"]
+size = 8
+
+[functions."0x8293BCC0"]
+end = 0x8293BCD0
+share_registers = true
+
+[functions."0x8293BCD0"]
+end = 0x8293BCE0
+share_registers = true
+
+[functions."0x8293BCE0"]
+end = 0x8293BCF0
+share_registers = true
+
+[functions."0x8293BCF0"]
+end = 0x8293BD00
+share_registers = true
+
+[functions."0x8293BD00"]
+end = 0x8293BD10
+share_registers = true
+
+[functions."0x8293BD10"]
+size = 8
+
+[functions."0x8293BD28"]
+end = 0x8293BD38
+share_registers = true
+
+[functions."0x8293BD48"]
+end = 0x8293BD58
+share_registers = true
+
+[functions."0x8293BD58"]
+size = 8
+
+[functions."0x8293BD70"]
+end = 0x8293BD80
+share_registers = true
+
+[functions."0x8293BD80"]
+end = 0x8293BD90
+share_registers = true
+
+[functions."0x8293BD90"]
+end = 0x8293BDA0
+share_registers = true
+
+[functions."0x8293E7D8"]
+end = 0x8293E7F0
+share_registers = true
+
+[functions."0x8293E7F0"]
+end = 0x8293E804
+share_registers = true
+
+[functions."0x8293EC10"]
+end = 0x8293EC28
+share_registers = true
+
+[functions."0x8293EC28"]
+end = 0x8293EC40
+share_registers = true
+
+[functions."0x8293EC40"]
+end = 0x8293EC58
+share_registers = true
+
+[functions."0x8293EC58"]
+end = 0x8293EC80
+share_registers = true
+
+[functions."0x8293EFF0"]
+end = 0x8293F000
+share_registers = true
+
+[functions."0x8293F060"]
+end = 0x8293F068
+share_registers = true
+
+[functions."0x82951068"]
+end = 0x82951078
+share_registers = true
+
+[functions."0x829553B0"]
+end = 0x829553C8
+share_registers = true
+
+[functions."0x829553C8"]
+end = 0x829553E0
+share_registers = true
+
+[functions."0x82962A40"]
+end = 0x82962A48
+share_registers = true
+
+[functions."0x82968040"]
+end = 0x82968058
+share_registers = true
+
+[functions."0x82968058"]
+end = 0x82968070
+share_registers = true
+
+[functions."0x82968070"]
+end = 0x82968088
+share_registers = true
+
+[functions."0x82968088"]
+end = 0x829680A0
+share_registers = true
+
+[functions."0x829680A0"]
+end = 0x829680B8
+share_registers = true
+
+[functions."0x829680B8"]
+end = 0x829680D0
+share_registers = true
+
+[functions."0x829680D0"]
+end = 0x829680E8
+share_registers = true
+
+[functions."0x829680E8"]
+end = 0x82968100
+share_registers = true
+
+[functions."0x82968100"]
+end = 0x82968118
+share_registers = true
+
+[functions."0x82968118"]
+end = 0x82968130
+share_registers = true
+
+[functions."0x82968130"]
+end = 0x82968148
+share_registers = true
+
+[functions."0x82968148"]
+end = 0x82968160
+share_registers = true
+
+[functions."0x8296CBC0"]
+end = 0x8296CBD8
+share_registers = true
+
+[functions."0x82975F10"]
+end = 0x82975F20
+share_registers = true
+
+[functions."0x82975F30"]
+end = 0x82975F40
+share_registers = true
+
+[functions."0x82975F40"]
+size = 8
+
+[functions."0x82975F78"]
+size = 8
+
+[functions."0x82975F80"]
+end = 0x82975F90
+share_registers = true
+
+[functions."0x82975F90"]
+size = 8
+
+[functions."0x82975F98"]
+end = 0x82975FA8
+share_registers = true
+
+[functions."0x82975FA8"]
+end = 0x82975FB8
+share_registers = true
+
+[functions."0x82975FB8"]
+size = 8
+
+[functions."0x82975FD0"]
+end = 0x82975FE0
+share_registers = true
+
+[functions."0x82976008"]
+size = 8
+
+[functions."0x82976010"]
+end = 0x82976020
+share_registers = true
+
+[functions."0x82976020"]
+end = 0x82976030
+share_registers = true
+
+[functions."0x82976048"]
+size = 8
+
+[functions."0x82976060"]
+size = 8
+
+[functions."0x82976080"]
+size = 8
+
+[functions."0x829760C0"]
+end = 0x829760D0
+share_registers = true
+
+[functions."0x829760D8"]
+size = 8
+
+[functions."0x829760F8"]
+size = 8
+
+[functions."0x82976120"]
+size = 8
+
+[functions."0x82976138"]
+end = 0x82976148
+share_registers = true
+
+[functions."0x82976158"]
+size = 8
+
+[functions."0x82976160"]
+end = 0x82976170
+share_registers = true
+
+[functions."0x82976520"]
+end = 0x82976538
+share_registers = true
+
+[functions."0x82976538"]
+size = 8
+
+[functions."0x82976560"]
+end = 0x82976580
+share_registers = true
+
+[functions."0x82976580"]
+end = 0x82976598
+share_registers = true
+
+[functions."0x82976598"]
+end = 0x829765B0
+share_registers = true
+
+[functions."0x829765B0"]
+end = 0x829765C8
+share_registers = true
+
+[functions."0x8297A870"]
+end = 0x8297A888
+share_registers = true
+
+[functions."0x8297BC98"]
+end = 0x8297BCB0
+share_registers = true
+
+[functions."0x8297D9E0"]
+size = 8
+
+[functions."0x8297D9F8"]
+end = 0x8297DA08
+share_registers = true
+
+[functions."0x8297DA08"]
+size = 8
+
+[functions."0x8297DA50"]
+end = 0x8297DA60
+share_registers = true
+
+[functions."0x8297DA60"]
+end = 0x8297DA70
+share_registers = true
+
+[functions."0x8297DAE0"]
+end = 0x8297DAF0
+share_registers = true
+
+[functions."0x8297DAF0"]
+size = 8
+
+[functions."0x8297DB08"]
+end = 0x8297DB18
+share_registers = true
+
+[functions."0x82989B48"]
+size = 8
+
+[functions."0x82989F98"]
+size = 8
+
+[functions."0x8298A610"]
+size = 8
+
+[functions."0x8298E3E8"]
+end = 0x8298E3F0
+share_registers = true
+
+[functions."0x82991478"]
+end = 0x8299148C
+share_registers = true
+
+[functions."0x829915B8"]
+end = 0x829915CC
+share_registers = true
+
+[functions."0x829923B8"]
+size = 8
+
+[functions."0x829923F0"]
+end = 0x82992400
+share_registers = true
+
+[functions."0x82992440"]
+end = 0x82992450
+share_registers = true
+
+[functions."0x82992470"]
+end = 0x82992480
+share_registers = true
+
+[functions."0x82992480"]
+size = 8
+
+[functions."0x829924B0"]
+end = 0x829924C0
+share_registers = true
+
+[functions."0x829924C0"]
+size = 8
+
+[functions."0x829924F0"]
+end = 0x82992500
+share_registers = true
+
+[functions."0x82992500"]
+end = 0x82992510
+share_registers = true
+
+[functions."0x82992510"]
+end = 0x82992520
+share_registers = true
+
+[functions."0x82992530"]
+size = 8
+
+[functions."0x82992548"]
+end = 0x82992558
+share_registers = true
+
+[functions."0x82992558"]
+end = 0x82992568
+share_registers = true
+
+[functions."0x82992568"]
+end = 0x82992578
+share_registers = true
+
+[functions."0x82995920"]
+end = 0x82995930
+share_registers = true
+
+[functions."0x82996A18"]
+end = 0x82996A30
+share_registers = true
+
+[functions."0x82998D68"]
+end = 0x82998D78
+share_registers = true
+
+[functions."0x8299A2F8"]
+end = 0x8299A310
+share_registers = true
+
+[functions."0x8299A648"]
+end = 0x8299A660
+share_registers = true
+
+[functions."0x829E0520"]
+size = 4
+
+[functions."0x829F41C0"]
+end = 0x829F41D8
+share_registers = true
+
+[functions."0x82A2ADA0"]
+end = 0x82A2ADB0
+share_registers = true
+
+[functions."0x82A2ADB0"]
+end = 0x82A2AE28
+share_registers = true
+
+[functions."0x82A45680"]
+name = "sub_82A45680"
+
+[functions."0x82A88420"]
+end = 0x82A8842C
+share_registers = true
+
+[functions."0x82AB1C30"]
+size = 8
+
+[functions."0x82AB1C38"]
+size = 8
+
+[functions."0x82AB2360"]
+size = 8
+
+[functions."0x82AB3278"]
+size = 8
+
+[functions."0x82AB3280"]
+size = 8
+
+[functions."0x82AB6DC0"]
+end = 0x82AB6E08
+share_registers = true
+
+[functions."0x82AB6DE4"]
+end = 0x82AB6E08
+share_registers = true
+parent = 0x82AB6DC0
+
+[functions."0x82AB6E08"]
+end = 0x82AB6E40
+share_registers = true
+
+[functions."0x82AB6E24"]
+end = 0x82AB6E40
+share_registers = true
+parent = 0x82AB6E08
+
+[functions."0x82ABCC60"]
+name = "sub_82ABCC60"
+
+[functions."0x82ABDA88"]
+size = 8
+
+[functions."0x82ABDA90"]
+size = 8
+
+[functions."0x82ABDA98"]
+size = 8
+
+[functions."0x82ABDAD8"]
+size = 8
+
+[functions."0x82ABDAE0"]
+size = 8
+
+[functions."0x82ABDAF8"]
+size = 8
+
+[functions."0x82AC0098"]
+name = "sub_82AC0098"
+
+[functions."0x82AC0468"]
+size = 8
+
+[functions."0x82AC0480"]
+size = 8
+
+[functions."0x82AC04A8"]
+size = 8
+
+[functions."0x82AC04B0"]
+size = 8
+
+[functions."0x82AC04B8"]
+size = 8
+
+[functions."0x82AC04D8"]
+size = 8
+
+[functions."0x82AC04E8"]
+size = 8
+
+[functions."0x82AC04F0"]
+size = 8
+
+[functions."0x82AC0500"]
+size = 8
+
+[functions."0x82AC0508"]
+size = 8
+
+[functions."0x82ADCD40"]
+end = 0x82ADCD5C
+share_registers = true
+
+[functions."0x82ADCD50"]
+end = 0x82ADCD5C
+share_registers = true
+parent = 0x82ADCD40
+
+[functions."0x82B02A28"]
+end = 0x82B02A2C
+share_registers = true
+
+[functions."0x822C5570"]
+size = 8
+
+[functions."0x822C5590"]
+size = 8
+
+[functions."0x822C55A0"]
+size = 8
+
+[functions."0x822C55A8"]
+size = 8
+
+[functions."0x822C55C0"]
+size = 8
+
+[functions."0x822C55C8"]
+size = 8
+
+[functions."0x822C5690"]
+size = 8
+
+[functions."0x824A24C0"]
+size = 8
+
+[functions."0x824A24F8"]
+size = 8
+
+[functions."0x8217A1A0"]
+size = 8
+
+[functions."0x8217A238"]
+size = 8
+
+[functions."0x8217A2C0"]
+size = 8
+
+[functions."0x8217A2F0"]
+size = 8
+
+[functions."0x8224C540"]
+size = 8
+
+[functions."0x8224C5A0"]
+size = 8
+
+[functions."0x8224C5B0"]
+size = 8
+
+[functions."0x8224C5D0"]
+size = 8
+
+[functions."0x8224C608"]
+size = 8
+
+[functions."0x8224C690"]
+size = 8
+
+[functions."0x8224C698"]
+size = 8
+
+[functions."0x8224C6D0"]
+size = 8
+
+[functions."0x8224C720"]
+size = 8
+
+[functions."0x8224C758"]
+size = 8
+
+[functions."0x8224C7E0"]
+size = 8
+
+[functions."0x8224C7F8"]
+size = 8
+
+[functions."0x8224C828"]
+size = 8
+
+[functions."0x8224C830"]
+size = 8
+
+[functions."0x822C56A8"]
+size = 8
+
+[functions."0x824A25B8"]
+size = 8
+
+[functions."0x824A2550"]
+size = 8
+
+[functions."0x824A25A8"]
+size = 8
+
+[functions."0x824A2610"]
+size = 8
+
+[functions."0x824A25C0"]
+size = 8
+
+[functions."0x824A2628"]
+size = 8
+
+[functions."0x824A24B0"]
+size = 8
+
+[functions."0x82590028"]
+size = 8
+
+[functions."0x82590110"]
+size = 8
+
+[functions."0x825900F0"]
+size = 16
+
+[functions."0x82590098"]
+size = 8
+
+[functions."0x82590148"]
+size = 16
+
+[functions."0x82590190"]
+size = 16
+
+[functions."0x825900A0"]
+size = 8
+
+[functions."0x82590128"]
+size = 8
+
+[functions."0x82660700"]
+size = 8
+
+[functions."0x82660738"]
+size = 8
+
+[functions."0x82660788"]
+size = 8
+
+[functions."0x82660790"]
+size = 8
+
+[functions."0x8272F398"]
+size = 8
+
+[functions."0x8272F3F0"]
+size = 8
+
+[functions."0x8272F438"]
+size = 8
+
+[functions."0x8272F4A0"]
+size = 8
+
+[functions."0x8275E120"]
+size = 8
+
+[functions."0x828EF3B0"]
+size = 8
+
+[functions."0x828EF420"]
+size = 8
+
+[functions."0x828EF4B8"]
+size = 8
+
+[functions."0x828FB0E8"]
+size = 16
+
+[functions."0x828FB108"]
+size = 16
+
+[functions."0x828FB128"]
+size = 16
+
+[functions."0x82918870"]
+size = 8
+
+[functions."0x82918898"]
+size = 8
+
+[functions."0x829188F0"]
+size = 8
+
+[functions."0x82918910"]
+size = 16
+
+[functions."0x82918940"]
+size = 8
+
+[functions."0x82918958"]
+size = 16
+
+[functions."0x8292BF08"]
+size = 16
+
+[functions."0x82975F20"]
+size = 16
+
+[functions."0x82975F68"]
+size = 16
+
+[functions."0x82975FC0"]
+size = 16
+
+[functions."0x82975FF0"]
+size = 8
+
+[functions."0x82976030"]
+size = 8
+
+[functions."0x82976050"]
+size = 16
+
+[functions."0x829760A0"]
+size = 16
+
+[functions."0x829760B0"]
+size = 16
+
+[functions."0x829760D0"]
+size = 8
+
+[functions."0x82976110"]
+size = 8
+
+[functions."0x82976148"]
+size = 16
+
+[functions."0x8297DA20"]
+size = 16
+
+[functions."0x8297DA80"]
+size = 16
+
+[functions."0x8297DAB0"]
+size = 16
+
+[functions."0x8297DAC0"]
+size = 8
+
+[functions."0x829923E0"]
+size = 16
+
+[functions."0x82992410"]
+size = 16
+
+[functions."0x82992430"]
+size = 16
+
+[functions."0x82992450"]
+size = 16
+
+[functions."0x82992460"]
+size = 16
+
+[functions."0x82992498"]
+size = 8
+
+[functions."0x829924D8"]
+size = 8
+
+[functions."0x821711E0"]
+share_registers = true
+
+[functions."0x82171228"]
+share_registers = true
+
+[functions."0x822A7AFC"]
+share_registers = true
+
+[functions."0x822C0418"]
+share_registers = true
+
+[functions."0x82380094"]
+share_registers = true
+
+[functions."0x8248EEB8"]
+share_registers = true
+
+[functions."0x826E4370"]
+share_registers = true
+
+[functions."0x826E9A98"]
+share_registers = true
+
+[functions."0x82821944"]
+share_registers = true
+
+[functions."0x8283D6F0"]
+share_registers = true
+
+[functions."0x828BBB30"]
+share_registers = true
+
+[functions."0x828E3360"]
+share_registers = true
+
+[functions."0x829F3F5C"]
+share_registers = true
+
+[functions."0x82AAB0B4"]
+share_registers = true
+
+[functions."0x824A2488"]
+size = 8
+
+[functions."0x824A2520"]
+size = 8
+
+[functions."0x824A2568"]
+size = 8
+
+[functions."0x824A2580"]
+size = 16
+
+[functions."0x824A25D0"]
+size = 8
+
+[functions."0x824A25E0"]
+size = 8
+
+[functions."0x824A2608"]
+size = 8
+
+[functions."0x82590048"]
+size = 8
+
+[functions."0x82590070"]
+size = 8
+
+[functions."0x82590088"]
+size = 16
+
+[functions."0x82590100"]
+size = 16
+
+[functions."0x82590158"]
+size = 8
+
+[functions."0x82590170"]
+size = 16
+
+[functions."0x82590180"]
+size = 8
+
+[functions."0x8275E158"]
+size = 16

@@ -23,8 +23,9 @@ namespace {
 constexpr char kCommon[] = {
 #embed "translator/shader_prelude.hlsli" suffix(, )
     0};
-// This vertex shader reads the vertex index from r0.x, which the Xbox 360 sets before it starts.
-constexpr uint64_t kSmokeVertexShader = 0x338D7520EE302168;
+// This vertex shader reads the vertex index from r0.x, which the Xbox 360 sets before it starts. The hash covers the
+// program only: the metadata in front of it is different on every disc edition.
+constexpr uint64_t kSmokeVertexShader = 0x4D99E068FAC026EC;
 
 std::vector<uint8_t> g_output;
 std::string g_error;
@@ -56,7 +57,7 @@ std::string Translate(const uint8_t* data, size_t size) {
   translator.recompile(data, std::string_view(kCommon, sizeof(kCommon) - 1));
   std::string hlsl(translator.out.data(), translator.out.size());
   if (hlsl.empty()) throw std::runtime_error("empty translation");
-  if (XXH3_64bits(data, size) == kSmokeVertexShader) {
+  if (XXH3_64bits(data + metadata, code) == kSmokeVertexShader) {
     ReplaceOnce(hlsl, "void main(\n", "void main(\n\tuint iVertexId : SV_VertexID,\n");
     ReplaceOnce(hlsl, "\tfloat4 r0 = 0.0;",
                 "\tuint base = NFSMW_UBO ? NFSMW_COMPARTIDA_UINT(488) : "

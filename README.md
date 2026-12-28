@@ -11,13 +11,22 @@ The game the runs directly with shaders compiled specifically for the Switch, us
 ## How to install
 
 > [!NOTE]
-> The only version supported is the Need For Speed Pro Street USA disc (media ID `23801945`) in .iso format, with its Title Update 2.
+> All four retail discs are supported in .iso format, each with its own Title Update 2. The installer recognizes your disc and picks the right build. Files from different discs can't be mixed.
+>
+> | Disc | Media ID | Title Update 2 | Languages |
+> | --- | --- | --- | --- |
+> | USA | `23801945` | `TU_12K2212_000001C000000.00000000000GB` | English, Spanish (Latin America) |
+> | Europe and Australia | `46F1D9DD` | `TU_12K2212_000001S000000.00000000000GF` | English, Czech, Danish, Dutch, Finnish, Hungarian, Norwegian, Polish, Swedish |
+> | Europe (Spanish, Italian) | `38D3AD82` | `TU_12K2212_000001O000000.00000000000GE` | Spanish, Italian |
+> | Europe (French, German) | `7BA60C38` | `TU_12K2212_000001K000000.00000000000GD` | French, German |
+>
+> Choose the language in quick settings (**General > Language**), save, and restart the game. The menu lists only the languages on your disc. **Automatic** follows the system language of your Switch on the European discs; if the disc does not have it, the game uses English, Italian or German, depending on the disc. On the USA disc, Automatic is English. The quick settings use the same language.
 
 1: Open the [installer page](https://wivi2013.github.io/prostreet-nx/) made specifically for this port.
 
 2: Drop your legal dump of Need For Speed Pro Street on the page, or click the box to pick it.
 
-  2.1: The page shows your disc's media ID. Attach the Title Update 2 package for that media ID (`TU_12K2212_000001C000000.00000000000GB` for the USA disc, found in `Content/0000000000000000/45410822/000B0000/` on your Xbox 360).
+  2.1: The page shows your disc's media ID. Attach the Title Update 2 package for that media ID (see the table above, found in `Content/0000000000000000/45410822/000B0000/` on your Xbox 360).
 
   2.2: Optional: attach your DLC packages too, and the installer copies them to the `DLC` folder.
 
@@ -204,10 +213,8 @@ The second command checks out `third_party/mesa-switch` and applies the bundled 
 [Horizon driver procedure](https://github.com/StevensND/nfsmw-nx/blob/900e8bdcb73467922da3cb66593d619640de115b/docs/building-linux.md#5-build-the-graphics-driver) 
 with the prepared checkout. The SDK path is the resulting `opt/devkitpro/portlibs/switch` directory containing `lib/libvulkan.a`.
 
-Since 1.0.0 the port is generated from Title Update 2 (version 0.0.2.11), so you need your own copy of it besides `default.xex`. 
-The title update is not included in this repository. On an Xbox 360 it is the file
-`Content/0000000000000000/45410822/000B0000/TU_12K2212_000001C000000.00000000000GB`
-(SHA-256 `da5848b5a5044dbaa33842c67c48ebf8d6cc69791259f319a33682ebc8886c0e`).
+Since 1.0.0 the port is generated from Title Update 2, so you need the copy made for your disc besides `default.xex`. 
+The title update is not included in this repository. On an Xbox 360 it is in `Content/0000000000000000/45410822/000B0000/`; the file names are in the [table above](#how-to-install).
 
 Run the build from the source directory. Paths can point to any installation.
 
@@ -218,7 +225,15 @@ python scripts/build_switch.py --xex /path/to/default.xex --tu /path/to/TU_12K22
 The script builds the bundled host recompiler, extracts the title update files to `out/switch/tu`, generates C++ locally, and writes `out/switch/nfsps.nro`.
 Copy the `tu` folder next to `nfsps.nro` on the SD card, as the installer does.
 Omit `--xex` if your executable is at `assets/default.xex`, and `--tu` once the files are in `out/switch/tu`.
-The supported executable has title ID `45410822` and SHA-256 `4f8b623a2a1ed06555b57da4e70411574ac962bce4b81bb100629ecc518275c2`.
+
+The sources are written for the USA disc. The script recognizes the other discs by the SHA-256 of `default.xex`, copies the sources with the addresses in `config/editions`, and writes to `out/<edition>/switch` instead of `out/switch`.
+
+| Edition | SHA-256 of `default.xex` |
+| --- | --- |
+| USA | `4f8b623a2a1ed06555b57da4e70411574ac962bce4b81bb100629ecc518275c2` |
+| `eu-en`, Europe and Australia | `a318e0b58d1d2304691f31e44de8743267cf76543436d8ff83ffae8aebd37729` |
+| `eu-esit`, Europe (Spanish, Italian) | `c2c49aa95fe7f19144c6eae3b4f608feb906ae4f42c3f740724c8efcae375012` |
+| `eu-frde`, Europe (French, German) | `e4c81706650abe44636be425226d7862d1edb096abeb142a3218a9794cd46884` |
 
 Use `--lto` for optional link-time optimization. The public workflow builds from fresh codegen and does not require a preexisting ProStreet ELF.
 It does not apply the release build's profile and render-worker optimizations, so it can run slower than the release `nfsps.nro`.

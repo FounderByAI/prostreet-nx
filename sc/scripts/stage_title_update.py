@@ -143,14 +143,15 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def stage_update(package_path: Path, update_dir: Path) -> None:
+def stage_update(package_path: Path, update_dir: Path, package_sha256: str = TU2_SHA256,
+                 members: dict[str, str] = MEMBERS) -> None:
     if all((update_dir / name).is_file() and sha256(update_dir / name) == digest
-           for name, digest in MEMBERS.items()):
+           for name, digest in members.items()):
         return
     if not package_path.is_file():
         raise SystemExit("Pass --tu with your Title Update 2 package.")
-    if sha256(package_path) != TU2_SHA256:
-        raise SystemExit("--tu is not the supported ProStreet Title Update 2 package.")
+    if sha256(package_path) != package_sha256:
+        raise SystemExit("--tu is not the ProStreet Title Update 2 package for this disc.")
     package = Stfs(package_path)
     try:
         if (package.title_id, package.content_type) != (TITLE_ID, CONTENT_TYPE_TITLE_UPDATE):
@@ -160,14 +161,14 @@ def stage_update(package_path: Path, update_dir: Path) -> None:
             found = {}
             for entry in package.files:
                 name = entry["name"]
-                if entry["dir"] or entry["parent"] != -1 or name not in MEMBERS or name in found:
+                if entry["dir"] or entry["parent"] != -1 or name not in members or name in found:
                     raise SystemExit(f"Unexpected title update entry: {name}")
                 extracted = Path(scratch) / name
                 package.extract(entry, extracted)
-                if sha256(extracted) != MEMBERS[name]:
+                if sha256(extracted) != members[name]:
                     raise SystemExit(f"{name} does not match the supported title update.")
                 found[name] = extracted
-            if found.keys() != MEMBERS.keys():
+            if found.keys() != members.keys():
                 raise SystemExit("Incomplete title update package.")
             for name, extracted in found.items():
                 extracted.replace(update_dir / name)

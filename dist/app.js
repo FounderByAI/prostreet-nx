@@ -1,8 +1,8 @@
 import {
-  addIcon, checkExecutable, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate, shaderEntry, writeDirectory,
+  addIcon, checkExecutable, checkInstalledUpdate, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate, shaderEntry, writeDirectory,
   writeZip,
 } from './installer-core.js';
-import { loadRelease, downloadBuild } from './release.js';
+import { loadRelease, downloadBuild, hasBuild } from './release.js';
 
 const byId = (id) => document.getElementById(id);
 const mode = byId('mode');
@@ -110,7 +110,12 @@ function refreshSteps(update) {
 
 function refresh() {
   const update = updateMode();
-  const ready = release && sourceReady(update);
+  const available = release && (!executable || hasBuild(release, executable.edition));
+  const ready = available && sourceReady(update);
+  if (release) {
+    show(byId('payload-state'), available ? release.version + ' is ready to download.'
+      : release.version + ' has no build for the ' + executable.edition.name + ' disc yet.', available ? 'ok' : 'error');
+  }
   const zipReady = ready && (!update || (executable && titleUpdate));
   refreshSteps(update);
   byId('disc-row').hidden = update;
@@ -301,7 +306,6 @@ window.addEventListener('dragleave', (event) => {
 async function checkRelease() {
   try {
     release = await loadRelease();
-    show(byId('payload-state'), release.version + ' is ready to download.', 'ok');
   } catch (error) {
     show(byId('payload-state'), error.message, 'error');
   }
@@ -337,15 +341,21 @@ async function existing(folder, ...path) {
 async function updateSources(folder) {
   const gameData = await existing(folder, 'game_root', 'NFS', '00GLOBAL.BIN') ?? executable?.gameData;
   if (!gameData) throw new Error('game_root/NFS/00GLOBAL.BIN is missing on the SD card. Pick your ISO above.');
-  let gameExecutable = executable;
-  if (!gameExecutable && !pickedIcon) {
-    const file = await existing(folder, 'game_root', 'default.xex');
-    if (!file) throw new Error('game_root/default.xex is missing on the SD card. Pick your ISO above.');
-    gameExecutable = await checkExecutable(new Uint8Array(await file.arrayBuffer()));
+  // The game files on the card decide which build is written.
+  const file = await existing(folder, 'game_root', 'default.xex');
+  if (!file) throw new Error('game_root/default.xex is missing on the SD card. Do a new install from your ISO.');
+  const gameExecutable = await checkExecutable(new Uint8Array(await file.arrayBuffer()));
+  if (executable && executable.edition !== gameExecutable.edition) {
+    throw new Error('The game on the SD card is the ' + gameExecutable.edition.name + ' disc, but the file above is from the ' +
+      executable.edition.name + ' disc.');
   }
-  if (!titleUpdate && !(await existing(folder, 'tu', 'default.xexp'))) {
-    throw new Error('This install has no title update yet. Attach your Title Update 2 package' +
-      (gameExecutable ? ' for media ID ' + gameExecutable.mediaId : '') + ' above.');
+  if (!titleUpdate) {
+    const installed = await existing(folder, 'tu', 'default.xexp');
+    if (!installed) {
+      throw new Error('This install has no title update yet. Attach your Title Update 2 package for media ID ' +
+        gameExecutable.mediaId + ' above.');
+    }
+    await checkInstalledUpdate(installed, gameExecutable);
   }
   return { gameExecutable, gameData };
 }
@@ -489,7 +499,7 @@ async function run(target) {
     show(currentFile);
     cancellation.disabled = false;
     transfer.hidden = false;
-    const build = await addIcon(await downloadBuild(release, signal), gameExecutable, pickedIcon);
+    const build = await addIcon(await downloadBuild(release, gameExecutable.edition, signal), gameExecutable, pickedIcon);
     setTask('task-download', 'done', 'done');
     if (gameData) {
       setTask('task-shaders', 'now', 'reading your game files');

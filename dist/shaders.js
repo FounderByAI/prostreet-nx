@@ -2,10 +2,11 @@ const TAG = 0x102A1100;
 const MAGIC = 'NFSSPV\0\0';
 const DISC_SHADERS = 504;
 const MAX_CONTAINER = 65536;
-// The game never loads these six. The port identifies some shaders by their position in the library, so they must stay out.
+// The game never loads these six. Builds up to 1.2.1 identify some shaders by their position in the library, so they
+// must stay out. Shaders are compared by their program: its metadata is different on every disc edition.
 const UNUSED = new Set([
-  '14627216f3f92816', 'a276569be8f382a2', '088e9fbd778122c6',
-  '2fe909c918a0959e', '6952f97947a7f83f', '3bf3ae54e2981ad0',
+  '4aad139098ee24e8', 'e1a8e1406981a0f1', '116dd203db8de9e6',
+  '0485a29387a865cc', '772d6fd39e47b48f', '50b1a516ed7a0152',
 ]);
 const CHUNK = 16 << 20;
 
@@ -36,7 +37,7 @@ export async function findShaders(file, signal) {
       const size = metadata + code;
       if (metadata < 36 || code < 12 || size > MAX_CONTAINER || at + size > bytes.length) continue;
       const container = bytes.slice(at, at + size);
-      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', container));
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', container.subarray(metadata)));
       const key = Array.from(digest.subarray(0, 8), (byte) => byte.toString(16).padStart(2, '0')).join('');
       if (!UNUSED.has(key)) found.set(key, container);
     }

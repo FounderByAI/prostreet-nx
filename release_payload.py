@@ -10,20 +10,13 @@ from urllib.parse import urlsplit
 import webbrowser
 from zipfile import ZipFile
 
-FILES = {
-    "nfsps.nro": "nfsps.nro",
-    "nfsps.toml": "nfsps.toml",
-}
-HEADERS = {
-    "nfsps.nro": (16, b"NRO0"),
-}
+FILES = ("nfsps.nro", "nfsps.toml")
+# Builds for the other disc editions. Older releases do not have them.
+EDITIONS = ("nfsps-eu-en.nro", "nfsps-eu-es-it.nro", "nfsps-eu-fr-de.nro")
 
 def directory_files(source):
-    paths = {}
-    for name, relative in FILES.items():
-        path = source / relative
-        paths[name] = path if path.is_file() else source / name
-    return paths
+    return {name: source / name for name in FILES + EDITIONS
+            if name in FILES or (source / name).is_file()}
 
 def open_files(source, stack):
     if source.is_dir():
@@ -33,18 +26,18 @@ def open_files(source, stack):
     members = {}
     for item in archive.infolist():
         name = PurePosixPath(item.filename.replace("\\", "/")).name.lower()
-        if item.is_dir() or name not in FILES:
+        if item.is_dir() or name not in FILES + EDITIONS:
             continue
         if name in members:
             raise ValueError(f"Release archive contains more than one {name}.")
         members[name] = item
-    missing = FILES.keys() - members.keys()
+    missing = set(FILES) - members.keys()
     if missing:
         raise ValueError("Release archive is missing " + ", ".join(sorted(missing)))
-    return {name: stack.enter_context(archive.open(members[name])) for name in FILES}
+    return {name: stack.enter_context(archive.open(members[name])) for name in FILES + EDITIONS if name in members}
 
 def verify_header(name, stream):
-    offset, magic = HEADERS.get(name, (0, b""))
+    offset, magic = (16, b"NRO0") if name.endswith(".nro") else (0, b"")
     head = stream.read(max(1, offset + len(magic)))
     if not head or (magic and head[offset:] != magic):
         raise ValueError(f"Invalid header or empty release asset: {name}")
@@ -75,7 +68,7 @@ def stage(source, version, site):
         identity = build_hash.hexdigest()[:20]
         payload = site / "payload" / identity
         payload.mkdir(parents=True, exist_ok=True)
-        for name in FILES:
+        for name in sizes:
             (temp / name).replace(payload / name)
         (site / "payload.json").write_bytes(manifest(version, identity, sizes))
 
