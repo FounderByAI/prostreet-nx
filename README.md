@@ -62,6 +62,18 @@ The game folder should look like this at the end
       nfsps.toml                    (game settings/debug options)
 ```
 
+### Optional Russian text for the USA disc
+
+The USA release (media ID `23801945`) contains three Russian text tables in `00GLOBAL.BIN`. The following local tool selects them through the English slot. It requires a clean USA install with Title Update 2 and Python 3.10 or later. Run it from the repository root on a computer.
+
+```sh
+python tools/russian_text.py "/path/to/switch/prostreet-nx" prostreet-ru
+```
+
+The script checks the original files and writes two indexes to a new folder. Back up `game_root/NFS/ZDIR.BIN` and `tu/ZDIR.BIN` together. Copy the contents of `prostreet-ru` into `switch/prostreet-nx`, select **General > Language > English**, save and restart. Restore both originals to undo or before replacing the title update.
+
+This changes in-game text only. Quick settings, speech and movies keep their original language. If you already use custom indexes for localized audio, keep those indexes. Replacing them can break the audio mapping.
+
 # In-game Quick Settings menu
 
 This port comes with a built-in quick settings menu that allows the customization of some gameplay features and accessibility settings.
