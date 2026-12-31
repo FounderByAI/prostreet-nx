@@ -56,6 +56,31 @@ const nro = 'nfsps.nro';
 const config = 'nfsps.toml';
 const shader = 'nfsps_shaders.nfsp';
 
+export async function checkInstallFolder(root, update) {
+  let folder;
+  try {
+    const parent = await root.getDirectoryHandle('switch');
+    folder = await parent.getDirectoryHandle('prostreet-nx');
+  } catch (error) {
+    if (error.name !== 'NotFoundError') throw error;
+  }
+
+  // Update replaces both files. Either one can identify an install if the other is missing.
+  if (folder) {
+    for (const name of [nro, config]) {
+      try {
+        await folder.getFileHandle(name);
+      } catch (error) {
+        if (error.name === 'NotFoundError') continue;
+        throw error;
+      }
+      if (!update) throw new Error('This SD card already has ProStreet NX. Select Update.');
+      return folder;
+    }
+  }
+  if (update) throw new Error('Select the SD card root of an existing ProStreet NX install.');
+}
+
 function validatePath(path) {
   for (const part of path.split('/')) {
     if (!part || /[<>:"\\|?*\u0000-\u001f\u007f]/u.test(part) || /[. ]$/u.test(part) ||

@@ -1,6 +1,6 @@
 import {
-  addIcon, checkExecutable, checkInstalledUpdate, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate, shaderEntry, writeDirectory,
-  writeZip,
+  addIcon, checkExecutable, checkInstallFolder, checkInstalledUpdate, customIcon, installEntries, readDisc, readDlc, readExecutable, readTitleUpdate,
+  shaderEntry, writeDirectory, writeZip,
 } from './installer-core.js';
 import { loadRelease, downloadBuild, hasBuild } from './release.js';
 
@@ -312,21 +312,6 @@ async function checkRelease() {
   refresh();
 }
 
-async function checkInstallFolder(root, update) {
-  let hasInstall = false;
-  try {
-    const parent = await root.getDirectoryHandle('switch');
-    const folder = await parent.getDirectoryHandle('prostreet-nx');
-    await folder.getFileHandle(update ? 'nfsps.nro' : 'nfsps.toml');
-    hasInstall = folder;
-  } catch (error) {
-    if (error.name !== 'NotFoundError') throw error;
-  }
-  if (update && !hasInstall) throw new Error('Select the SD card root of an existing ProStreet NX install.');
-  if (!update && hasInstall) throw new Error('This SD card already has ProStreet NX. Select Update.');
-  return hasInstall || undefined;
-}
-
 async function existing(folder, ...path) {
   try {
     let handle = folder;
@@ -339,11 +324,14 @@ async function existing(folder, ...path) {
 }
 
 async function updateSources(folder) {
-  const gameData = await existing(folder, 'game_root', 'NFS', '00GLOBAL.BIN') ?? executable?.gameData;
-  if (!gameData) throw new Error('game_root/NFS/00GLOBAL.BIN is missing on the SD card. Pick your ISO above.');
   // The game files on the card decide which build is written.
   const file = await existing(folder, 'game_root', 'default.xex');
-  if (!file) throw new Error('game_root/default.xex is missing on the SD card. Do a new install from your ISO.');
+  if (!file) {
+    throw new Error('game_root/default.xex is missing on the SD card. ' +
+      'Back up and move switch/prostreet-nx off the card, then do a new install from your ISO.');
+  }
+  const gameData = await existing(folder, 'game_root', 'NFS', '00GLOBAL.BIN') ?? executable?.gameData;
+  if (!gameData) throw new Error('game_root/NFS/00GLOBAL.BIN is missing on the SD card. Pick your ISO above.');
   const gameExecutable = await checkExecutable(new Uint8Array(await file.arrayBuffer()));
   if (executable && executable.edition !== gameExecutable.edition) {
     throw new Error('The game on the SD card is the ' + gameExecutable.edition.name + ' disc, but the file above is from the ' +
